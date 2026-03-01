@@ -14,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // We redirect to /onboarding (not /dashboard/onboarding) so this layout
   // does NOT wrap the onboarding page — no redirect loop.
   if (role === "AGENT") {
-    const dbUser = await prisma.user.findUnique({
+    const dbUser = await prisma.user.findUnique({ 
       where:  { id: session.user.id },
       select: { onboardingComplete: true },
     });

@@ -16,6 +16,7 @@
     "bcryptjs": "^3.0.3",
     "better-auth": "^1.4.19",
     "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.9.0",
     "cloudinary-build-url": "^0.2.4",
     "clsx": "^2.1.1",
     "framer-motion": "^12.34.3",

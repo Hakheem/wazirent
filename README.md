@@ -1,8 +1,6 @@
-# 🏡 WaziRent — The Modern Standard for East African Real Estate
+# 🏡 WaziRent | The Modern Standard for East African Real Estate
 
 WaziRent is a premium, dark-mode real estate ecosystem built for the discerning East African market. It bridges the gap between high-end editorial aesthetics and functional marketplace utility, focusing on verified listings, transparent transactions, and an immersive user experience.
-
-![WaziRent Banner](https://wazirent.netlify.app)
 
 
 ## 🔄 The WaziRent Journey ("How It Works")

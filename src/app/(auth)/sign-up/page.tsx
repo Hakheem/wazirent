@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, Loader2, Mail, Lock, User, Building2, Search } from "lucide-react";
+import { signIn, signUp } from "@/lib/auth-client";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -15,30 +17,62 @@ const containerVariants: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.07, delayChildren: 0.1 } },
 };
-
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden:  { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
 };
 
-type Role = "buyer" | "agent";
+type UIRole = "buyer" | "agent";
 
 export default function SignUpPage() {
-  const [role, setRole] = useState<Role>("buyer");
-  const [showPass, setShowPass] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-  });
+  const router = useRouter();
+
+  const [role,          setRole]          = useState<UIRole>("buyer");
+  const [showPass,      setShowPass]      = useState(false);
+  const [loading,       setLoading]       = useState(false);
+  const [socialLoading, setSocialLoading] = useState<"google" | "apple" | null>(null);
+  const [error,         setError]         = useState("");
+  const [formData,      setFormData]      = useState({ name: "", email: "", password: "" });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError("");
     setLoading(true);
-    // TODO: wire to better-auth
-    await new Promise((r) => setTimeout(r, 1200));
-    setLoading(false);
+
+    // better-auth additionalFields (role, phone) are passed at the top level
+    // of signUp.email() — inferAdditionalFields in auth-client.ts makes this type-safe
+    await signUp.email(
+      {
+        name:     formData.name,
+        email:    formData.email,
+        password: formData.password,
+        role:     role === "agent" ? "AGENT" : "USER",
+      },
+      {
+        onSuccess: () => {
+          if (role === "agent") router.push("/dashboard");
+          else                  router.push("/properties");
+        },
+        onError: (ctx:any) => {
+          setError(ctx.error?.message ?? "Could not create account. Please try again.");
+          setLoading(false);
+        },
+      }
+    );
+  }
+
+  async function handleSocial(provider: "google" | "apple") {
+    setError("");
+    setSocialLoading(provider);
+    await signIn.social(
+      { provider, callbackURL: "/properties" },
+      { 
+        onError: (ctx:any) => {
+          setError(ctx.error?.message ?? `${provider} sign-in failed.`);
+          setSocialLoading(null);
+        },
+      }
+    );
   }
 
   return (
@@ -68,8 +102,8 @@ export default function SignUpPage() {
         </p>
         <div className="grid grid-cols-2 gap-3">
           {([
-            { value: "buyer", label: "Buyer / Renter", desc: "I'm looking for a property", Icon: Search },
-            { value: "agent", label: "Agent / Owner", desc: "I want to list properties", Icon: Building2 },
+            { value: "buyer", label: "Buyer / Renter",  desc: "I'm looking for a property", Icon: Search   },
+            { value: "agent", label: "Agent / Owner",   desc: "I want to list properties",  Icon: Building2 },
           ] as const).map(({ value, label, desc, Icon }) => (
             <button
               key={value}
@@ -77,9 +111,7 @@ export default function SignUpPage() {
               onClick={() => setRole(value)}
               className="relative flex flex-col items-start gap-1 p-4 rounded-[4px] border cursor-pointer
                          text-left transition-all duration-200 bg-transparent hover:border-[rgba(201,168,76,0.3)]"
-              style={{
-                borderColor: role === value ? "rgba(201,168,76,0.5)" : "rgba(240,237,230,0.08)",
-              }}
+              style={{ borderColor: role === value ? "rgba(201,168,76,0.5)" : "rgba(240,237,230,0.08)" }}
             >
               {role === value && (
                 <motion.span
@@ -88,21 +120,14 @@ export default function SignUpPage() {
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}
-              <Icon
-                size={18} strokeWidth={1.5}
-                className="relative z-[1]"
-                style={{ color: role === value ? "#C9A84C" : "#5A5750" }}
-              />
-              <span
-                className="relative z-[1] font-sans text-[13px] font-medium leading-tight"
-                style={{ color: role === value ? "#F0EDE6" : "#8A8680" }}
-              >
+              <Icon size={18} strokeWidth={1.5} className="relative z-[1]"
+                style={{ color: role === value ? "#C9A84C" : "#5A5750" }} />
+              <span className="relative z-[1] font-sans text-[13px] font-medium leading-tight"
+                style={{ color: role === value ? "#F0EDE6" : "#8A8680" }}>
                 {label}
               </span>
-              <span
-                className="relative z-[1] font-sans text-[11px] font-light leading-tight"
-                style={{ color: role === value ? "#8A8680" : "#5A5750" }}
-              >
+              <span className="relative z-[1] font-sans text-[11px] font-light leading-tight"
+                style={{ color: role === value ? "#8A8680" : "#5A5750" }}>
                 {desc}
               </span>
             </button>
@@ -112,34 +137,25 @@ export default function SignUpPage() {
 
       {/* Social logins */}
       <motion.div variants={itemVariants} className="flex flex-col gap-3 mb-6">
-        <Button
-          type="button"
-          variant="outline"
+        <Button type="button" onClick={() => handleSocial("google")} disabled={!!socialLoading || loading}
           className="w-full h-11 font-sans text-[13px] font-normal text-[#8A8680]
                      bg-transparent border border-white/[0.1] hover:border-white/[0.2]
-                     hover:bg-white/[0.04] hover:text-[#F0EDE6] gap-3 transition-all duration-200"
-        >
-          <GoogleIcon />
+                     hover:bg-white/[0.04] hover:text-[#F0EDE6] gap-3 transition-all duration-200">
+          {socialLoading === "google" ? <Loader2 size={14} className="animate-spin" /> : <GoogleIcon />}
           Continue with Google
         </Button>
-        <Button
-          type="button"
-          variant="outline"
+        <Button type="button" onClick={() => handleSocial("apple")} disabled={!!socialLoading || loading}
           className="w-full h-11 font-sans text-[13px] font-normal text-[#8A8680]
                      bg-transparent border border-white/[0.1] hover:border-white/[0.2]
-                     hover:bg-white/[0.04] hover:text-[#F0EDE6] gap-3 transition-all duration-200"
-        >
-          <AppleIcon />
+                     hover:bg-white/[0.04] hover:text-[#F0EDE6] gap-3 transition-all duration-200">
+          {socialLoading === "apple" ? <Loader2 size={14} className="animate-spin" /> : <AppleIcon />}
           Continue with Apple
         </Button>
       </motion.div>
 
-      {/* Divider */}
       <motion.div variants={itemVariants} className="flex items-center gap-3 mb-6">
         <Separator className="flex-1 bg-white/[0.08]" />
-        <span className="font-sans text-[11px] text-[#5A5750] tracking-[0.08em] uppercase shrink-0">
-          or
-        </span>
+        <span className="font-sans text-[11px] text-[#5A5750] tracking-[0.08em] uppercase shrink-0">or</span>
         <Separator className="flex-1 bg-white/[0.08]" />
       </motion.div>
 
@@ -152,18 +168,12 @@ export default function SignUpPage() {
           </Label>
           <div className="relative">
             <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
-            <Input
-              id="name"
-              type="text"
-              value={formData.name}
+            <Input id="name" type="text" value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Jane Mwangi"
-              required
+              placeholder="Jane Mwangi" required autoComplete="name"
               className="pl-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
                          font-sans text-sm font-light placeholder:text-[#5A5750]
-                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                         transition-colors duration-200"
-            />
+                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px] transition-colors duration-200" />
           </div>
         </motion.div>
 
@@ -174,18 +184,12 @@ export default function SignUpPage() {
           </Label>
           <div className="relative">
             <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
-            <Input
-              id="email"
-              type="email"
-              value={formData.email}
+            <Input id="email" type="email" value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="you@example.com"
-              required
+              placeholder="you@example.com" required autoComplete="email"
               className="pl-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
                          font-sans text-sm font-light placeholder:text-[#5A5750]
-                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                         transition-colors duration-200"
-            />
+                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px] transition-colors duration-200" />
           </div>
         </motion.div>
 
@@ -196,26 +200,16 @@ export default function SignUpPage() {
           </Label>
           <div className="relative">
             <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
-            <Input
-              id="password"
-              type={showPass ? "text" : "password"}
-              value={formData.password}
+            <Input id="password" type={showPass ? "text" : "password"} value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              placeholder="Min. 8 characters"
-              required
-              minLength={8}
+              placeholder="Min. 8 characters" required minLength={8} autoComplete="new-password"
               className="pl-10 pr-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
                          font-sans text-sm font-light placeholder:text-[#5A5750]
-                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                         transition-colors duration-200"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPass(!showPass)}
+                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px] transition-colors duration-200" />
+            <button type="button" onClick={() => setShowPass(!showPass)}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]
-                         hover:text-[#8A8680] bg-none border-none cursor-pointer transition-colors duration-200"
-              aria-label={showPass ? "Hide password" : "Show password"}
-            >
+                         hover:text-[#8A8680] bg-transparent border-none cursor-pointer transition-colors duration-200"
+              aria-label={showPass ? "Hide password" : "Show password"}>
               {showPass ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
             </button>
           </div>
@@ -224,34 +218,32 @@ export default function SignUpPage() {
           </p>
         </motion.div>
 
+        {error && (
+          <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+            className="font-sans text-[12px] text-red-400">
+            {error}
+          </motion.p>
+        )}
+
         <motion.div variants={itemVariants} className="pt-2">
-          <Button
-            type="submit"
-            disabled={loading}
+          <Button type="submit" disabled={loading || !!socialLoading}
             className="w-full h-11 bg-[#C9A84C] text-[#0F0F0F] font-sans text-[13px]
                        font-semibold tracking-[0.04em] border border-[#C9A84C]
                        hover:bg-[#E2C47A] hover:border-[#E2C47A] disabled:opacity-60
-                       disabled:cursor-not-allowed rounded-[4px] transition-all duration-200"
-          >
-            {loading ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              `Create ${role === "agent" ? "Agent" : ""} Account`
-            )}
+                       disabled:cursor-not-allowed rounded-[4px] transition-all duration-200">
+            {loading
+              ? <Loader2 size={16} className="animate-spin" />
+              : `Create ${role === "agent" ? "Agent " : ""}Account`
+            }
           </Button>
         </motion.div>
       </form>
 
-      {/* Terms */}
       <motion.p variants={itemVariants} className="mt-5 font-sans text-[11px] text-[#5A5750] leading-relaxed text-center">
         By creating an account, you agree to our{" "}
-        <Link href="/terms" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">
-          Terms
-        </Link>{" "}
+        <Link href="/terms" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">Terms</Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">
-          Privacy Policy
-        </Link>.
+        <Link href="/privacy" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">Privacy Policy</Link>.
       </motion.p>
     </motion.div>
   );
@@ -267,7 +259,6 @@ function GoogleIcon() {
     </svg>
   );
 }
-
 function AppleIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="#F0EDE6" aria-hidden="true">

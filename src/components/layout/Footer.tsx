@@ -96,7 +96,7 @@ export default function Footer() {
           }),
         }}
       />
-
+ 
       <div className="max-w-[1400px] mx-auto px-6 pt-18 pb-9 md:px-12 lg:px-20">
 
         {/* ── Top grid ── */}

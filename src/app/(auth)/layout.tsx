@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "login",
     "create account",
     "real estate Kenya",
-    "property registration",
+    "property registration", 
   ],
   robots: {
     index: false, 

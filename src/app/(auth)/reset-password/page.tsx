@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,63 +12,122 @@ import { Eye, EyeOff, Loader2, ArrowLeft, ShieldCheck, CheckCircle2 } from "luci
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const containerVariants: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+  hidden:   {},
+  visible:  { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
 };
-
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
+  hidden:   { opacity: 0, y: 16 },
+  visible:  { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
 };
 
-// Password strength helpers
+// ── Password strength ─────────────────────────────────────────────────────────
 function getStrength(pw: string): { score: number; label: string; color: string } {
   let score = 0;
-  if (pw.length >= 8) score++;
-  if (pw.length >= 12) score++;
-  if (/[A-Z]/.test(pw)) score++;
-  if (/[0-9]/.test(pw)) score++;
+  if (pw.length >= 8)           score++;
+  if (pw.length >= 12)          score++;
+  if (/[A-Z]/.test(pw))        score++;
+  if (/[0-9]/.test(pw))        score++;
   if (/[^A-Za-z0-9]/.test(pw)) score++;
 
-  if (score <= 1) return { score, label: "Weak", color: "#ef4444" };
-  if (score <= 3) return { score, label: "Fair", color: "#f59e0b" };
-  if (score === 4) return { score, label: "Good", color: "#84cc16" };
-  return { score, label: "Strong", color: "#22c55e" };
+  if (score <= 1) return { score, label: "Weak",   color: "#ef4444" };
+  if (score <= 3) return { score, label: "Fair",   color: "#f59e0b" };
+  if (score === 4) return { score, label: "Good",  color: "#84cc16" };
+  return              { score, label: "Strong", color: "#22c55e" };
 }
 
 const REQUIREMENTS = [
-  { label: "At least 8 characters", test: (p: string) => p.length >= 8 },
-  { label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
-  { label: "One number", test: (p: string) => /[0-9]/.test(p) },
-  { label: "One special character", test: (p: string) => /[^A-Za-z0-9]/.test(p) },
+  { label: "At least 8 characters",  test: (p: string) => p.length >= 8          },
+  { label: "One uppercase letter",   test: (p: string) => /[A-Z]/.test(p)        },
+  { label: "One number",             test: (p: string) => /[0-9]/.test(p)        },
+  { label: "One special character",  test: (p: string) => /[^A-Za-z0-9]/.test(p) },
 ];
 
-export default function ResetPasswordPage() {
-  const router = useRouter();
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [showPass, setShowPass] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+// ── Inner form (needs useSearchParams so must be inside Suspense) ─────────────
+function ResetPasswordForm() {
+  const router       = useRouter();
+  const searchParams = useSearchParams();
+  const token        = searchParams.get("token") ?? "";
+  const email        = searchParams.get("email") ?? "";
 
-  const strength = getStrength(password);
-  const passwordsMatch = password && confirm && password === confirm;
-  const canSubmit = strength.score >= 3 && passwordsMatch;
+  const [password,    setPassword]    = useState("");
+  const [confirm,     setConfirm]     = useState("");
+  const [showPass,    setShowPass]    = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [loading,     setLoading]     = useState(false);
+  const [success,     setSuccess]     = useState(false);
+  const [error,       setError]       = useState("");
+
+  const strength       = getStrength(password);
+  const passwordsMatch = password.length > 0 && confirm.length > 0 && password === confirm;
+  const canSubmit      = strength.score >= 3 && passwordsMatch && !!token;
+
+  // ── Guard: invalid token ────────────────────────────────────────────────
+  if (!token || !email) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: EASE_OUT }}
+        className="flex flex-col"
+      >
+        <div className="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20
+                        flex items-center justify-center mb-6">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="#f87171" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </div>
+        <h2 className="font-serif text-[30px] font-light text-[#F0EDE6] mb-3">
+          Invalid reset link
+        </h2>
+        <p className="font-sans text-sm text-[#5A5750] mb-6">
+          This link is missing required information. Please request a new reset code.
+        </p>
+        <Link
+          href="/forgot-password"
+          className="inline-flex items-center gap-2 font-sans text-[13px]
+                     text-[#C9A84C] hover:text-[#E2C47A] no-underline transition-colors duration-200"
+        >
+          <ArrowLeft size={14} strokeWidth={2} /> Request new code
+        </Link>
+      </motion.div>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (password !== confirm) { setError("Passwords do not match."); return; }
-    if (strength.score < 3) { setError("Please choose a stronger password."); return; }
     setError("");
+
+    if (password !== confirm)    { setError("Passwords do not match.");           return; }
+    if (strength.score < 3)      { setError("Please choose a stronger password."); return; }
+
     setLoading(true);
-    // TODO: better-auth.resetPassword({ password, token })
-    await new Promise((r) => setTimeout(r, 1200));
-    setLoading(false);
-    setSuccess(true);
+
+    try {
+      const res  = await fetch("/api/auth/reset-password-otp", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ email, token, newPassword: password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error ?? "Reset failed. The link may have expired.");
+        setLoading(false);
+        return;
+      }
+
+      setSuccess(true);
+      setTimeout(() => router.push("/sign-in"), 2500);
+
+    } catch {
+      setError("Network error. Please try again.");
+      setLoading(false);
+    }
   }
 
+  // ── Success state ─────────────────────────────────────────────────────────
   if (success) {
     return (
       <motion.div
@@ -86,14 +145,12 @@ export default function ResetPasswordPage() {
         >
           <CheckCircle2 size={28} stroke="#22c55e" strokeWidth={1.5} />
         </motion.div>
-
         <h1 className="font-serif text-[34px] font-light text-[#F0EDE6] leading-tight mb-3">
           Password reset!
         </h1>
         <p className="font-sans text-sm font-light text-[#5A5750] leading-relaxed mb-8 max-w-[300px]">
-          Your password has been updated. You can now sign in with your new credentials.
+          Your password has been updated. Redirecting you to sign in…
         </p>
-
         <Button
           asChild
           className="w-full h-11 bg-[#C9A84C] text-[#0F0F0F] font-sans text-[13px]
@@ -106,6 +163,7 @@ export default function ResetPasswordPage() {
     );
   }
 
+  // ── Main form ─────────────────────────────────────────────────────────────
   return (
     <motion.div
       variants={containerVariants}
@@ -145,12 +203,10 @@ export default function ResetPasswordPage() {
       </motion.div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+
         {/* New password */}
         <motion.div variants={itemVariants} className="flex flex-col gap-1.5">
-          <Label
-            htmlFor="new-password"
-            className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]"
-          >
+          <Label htmlFor="new-password" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
             New password
           </Label>
           <div className="relative">
@@ -161,16 +217,16 @@ export default function ResetPasswordPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
+              autoComplete="new-password"
               className="pr-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
                          font-sans text-sm font-light placeholder:text-[#5A5750]
-                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                         transition-colors duration-200"
+                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px] transition-colors duration-200"
             />
             <button
               type="button"
               onClick={() => setShowPass(!showPass)}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]
-                         hover:text-[#8A8680] bg-none border-none cursor-pointer transition-colors"
+                         hover:text-[#8A8680] bg-transparent border-none cursor-pointer transition-colors"
               aria-label={showPass ? "Hide password" : "Show password"}
             >
               {showPass ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
@@ -179,19 +235,13 @@ export default function ResetPasswordPage() {
 
           {/* Strength meter */}
           {password && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
+            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
               <div className="flex gap-1 mt-1.5 mb-1">
                 {[1, 2, 3, 4, 5].map((level) => (
                   <div
                     key={level}
                     className="flex-1 h-[3px] rounded-full transition-all duration-300"
-                    style={{
-                      background: strength.score >= level ? strength.color : "rgba(240,237,230,0.08)",
-                    }}
+                    style={{ background: strength.score >= level ? strength.color : "rgba(240,237,230,0.08)" }}
                   />
                 ))}
               </div>
@@ -238,10 +288,7 @@ export default function ResetPasswordPage() {
 
         {/* Confirm password */}
         <motion.div variants={itemVariants} className="flex flex-col gap-1.5">
-          <Label
-            htmlFor="confirm-password"
-            className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]"
-          >
+          <Label htmlFor="confirm-password" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
             Confirm password
           </Label>
           <div className="relative">
@@ -252,6 +299,7 @@ export default function ResetPasswordPage() {
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="••••••••"
               required
+              autoComplete="new-password"
               className="pr-10 h-11 bg-[#1E1E1E] text-[#F0EDE6]
                          font-sans text-sm font-light placeholder:text-[#5A5750]
                          focus:ring-0 rounded-[4px] transition-all duration-200"
@@ -267,7 +315,7 @@ export default function ResetPasswordPage() {
               type="button"
               onClick={() => setShowConfirm(!showConfirm)}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]
-                         hover:text-[#8A8680] bg-none border-none cursor-pointer transition-colors"
+                         hover:text-[#8A8680] bg-transparent border-none cursor-pointer transition-colors"
               aria-label={showConfirm ? "Hide password" : "Show password"}
             >
               {showConfirm ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
@@ -286,11 +334,7 @@ export default function ResetPasswordPage() {
 
         {/* Error */}
         {error && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="font-sans text-[12px] text-red-400"
-          >
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="font-sans text-[12px] text-red-400">
             {error}
           </motion.p>
         )}
@@ -309,6 +353,18 @@ export default function ResetPasswordPage() {
         </motion.div>
       </form>
     </motion.div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 size={20} className="animate-spin text-[#5A5750]" />
+      </div>
+    }>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }
 

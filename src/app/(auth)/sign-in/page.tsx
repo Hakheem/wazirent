@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, Loader2, Mail, Lock } from "lucide-react";
+import { signIn } from "@/lib/auth-client";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -15,29 +17,59 @@ const containerVariants: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
 };
-
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden:  { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
 };
 
-type SignInMode = "password" | "otp";
-
 export default function SignInPage() {
-  const [mode, setMode] = useState<SignInMode>("password");
-  const [showPass, setShowPass] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const router = useRouter();
 
+  const [showPass,      setShowPass]      = useState(false);
+  const [loading,       setLoading]       = useState(false);
+  const [socialLoading, setSocialLoading] = useState<"google" | "apple" | null>(null);
+  const [email,         setEmail]         = useState("");
+  const [password,      setPassword]      = useState("");
+  const [error,         setError]         = useState("");
+
+  // ── Email + password ──────────────────────────────────────────────────────
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError("");
     setLoading(true);
-    // TODO: wire to better-auth
-    await new Promise((r) => setTimeout(r, 1200));
-    if (mode === "otp") setOtpSent(true);
-    setLoading(false);
+
+    const result = await signIn.email(
+      { email, password },
+      {
+        onSuccess: (ctx:any) => {
+          const role = (ctx.data?.user as { role?: string })?.role;
+          if (role === "ADMIN")      router.push("/admin");
+          else if (role === "AGENT") router.push("/dashboard");
+          else                       router.push("/properties");
+        },
+        onError: (ctx:any) => {
+          setError(ctx.error?.message ?? "Invalid email or password.");
+          setLoading(false);
+        },
+      }
+    );
+
+    if (result?.data) setLoading(false);
+  }
+
+  // ── Social ────────────────────────────────────────────────────────────────
+  async function handleSocial(provider: "google" | "apple") {
+    setError("");
+    setSocialLoading(provider);
+    await signIn.social(
+      { provider, callbackURL: "/properties" },
+      {
+        onError: (ctx:any) => {
+          setError(ctx.error?.message ?? `${provider} sign-in failed.`);
+          setSocialLoading(null);
+        },
+      }
+    );
   }
 
   return (
@@ -60,221 +92,133 @@ export default function SignInPage() {
         </p>
       </motion.div>
 
-      {/* Mode toggle */}
-      <motion.div variants={itemVariants} className="flex bg-[#1E1E1E] rounded-[4px] p-1 mb-6 border border-white/[0.06]">
-        {(["password", "otp"] as SignInMode[]).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => { setMode(m); setOtpSent(false); }}
-            className="relative flex-1 py-2 font-sans text-[13px] font-medium tracking-[0.03em]
-                       rounded-[3px] border-none cursor-pointer transition-colors duration-200 z-[1]"
-            style={{ color: mode === m ? "#0F0F0F" : "#5A5750", background: "none" }}
-          >
-            {mode === m && (
-              <motion.span
-                layoutId="signin-mode"
-                className="absolute inset-0 bg-[#C9A84C] rounded-[3px] z-[-1]"
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              />
-            )}
-            {m === "password" ? "Password" : "Email OTP"}
-          </button>
-        ))}
-      </motion.div>
-
-      {/* Social logins */}
+      {/* Socials */}
       <motion.div variants={itemVariants} className="flex flex-col gap-3 mb-6">
         <Button
           type="button"
-          variant="outline"
+          onClick={() => handleSocial("google")}
+          disabled={!!socialLoading || loading}
           className="w-full h-11 font-sans text-[13px] font-normal text-[#8A8680]
                      bg-transparent border border-white/[0.1] hover:border-white/[0.2]
                      hover:bg-white/[0.04] hover:text-[#F0EDE6] gap-3 transition-all duration-200"
         >
-          <GoogleIcon />
+          {socialLoading === "google"
+            ? <Loader2 size={14} className="animate-spin" />
+            : <GoogleIcon />
+          }
           Continue with Google
         </Button>
+
         <Button
           type="button"
-          variant="outline"
+          onClick={() => handleSocial("apple")}
+          disabled={!!socialLoading || loading}
           className="w-full h-11 font-sans text-[13px] font-normal text-[#8A8680]
                      bg-transparent border border-white/[0.1] hover:border-white/[0.2]
                      hover:bg-white/[0.04] hover:text-[#F0EDE6] gap-3 transition-all duration-200"
         >
-          <AppleIcon />
+          {socialLoading === "apple"
+            ? <Loader2 size={14} className="animate-spin" />
+            : <AppleIcon />
+          }
           Continue with Apple
         </Button>
       </motion.div>
 
-      {/* Divider */}
       <motion.div variants={itemVariants} className="flex items-center gap-3 mb-6">
         <Separator className="flex-1 bg-white/[0.08]" />
-        <span className="font-sans text-[11px] text-[#5A5750] tracking-[0.08em] uppercase shrink-0">
-          or
-        </span>
+        <span className="font-sans text-[11px] text-[#5A5750] tracking-[0.08em] uppercase shrink-0">or</span>
         <Separator className="flex-1 bg-white/[0.08]" />
       </motion.div>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="flex flex-col gap-0">
-        {mode === "password" ? (
-          <>
-            {/* Email */}
-            <motion.div variants={itemVariants} className="flex flex-col gap-1.5 mb-4">
-              <Label htmlFor="email" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
-                Email address
-              </Label>
-              <div className="relative">
-                <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                  className="pl-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
-                             font-sans text-sm font-light placeholder:text-[#5A5750]
-                             focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                             transition-colors duration-200"
-                />
-              </div>
-            </motion.div>
+        <motion.div variants={itemVariants} className="flex flex-col gap-1.5 mb-4">
+          <Label htmlFor="email" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
+            Email address
+          </Label>
+          <div className="relative">
+            <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              autoComplete="email"
+              className="pl-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
+                         font-sans text-sm font-light placeholder:text-[#5A5750]
+                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px] transition-colors duration-200"
+            />
+          </div>
+        </motion.div>
 
-            {/* Password */}
-            <motion.div variants={itemVariants} className="flex flex-col gap-1.5 mb-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
-                  Password
-                </Label>
-                <Link href="/forgot-password"
-                  className="font-sans text-[12px] text-[#5A5750] hover:text-[#C9A84C] no-underline transition-colors duration-200">
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
-                <Input
-                  id="password"
-                  type={showPass ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="pl-10 pr-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
-                             font-sans text-sm font-light placeholder:text-[#5A5750]
-                             focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                             transition-colors duration-200"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]
-                             hover:text-[#8A8680] transition-colors duration-200 bg-none border-none cursor-pointer"
-                  aria-label={showPass ? "Hide password" : "Show password"}
-                >
-                  {showPass ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
-                </button>
-              </div>
-            </motion.div>
+        <motion.div variants={itemVariants} className="flex flex-col gap-1.5 mb-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
+              Password
+            </Label>
+            <Link href="/forgot-password" className="font-sans text-[12px] text-[#5A5750] hover:text-[#C9A84C] no-underline transition-colors duration-200">
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative">
+            <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
+            <Input
+              id="password"
+              type={showPass ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              required
+              autoComplete="current-password"
+              className="pl-10 pr-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
+                         font-sans text-sm font-light placeholder:text-[#5A5750]
+                         focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px] transition-colors duration-200"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPass(!showPass)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]
+                         hover:text-[#8A8680] transition-colors duration-200 bg-transparent border-none cursor-pointer"
+              aria-label={showPass ? "Hide password" : "Show password"}
+            >
+              {showPass ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
+            </button>
+          </div>
+        </motion.div>
 
-            <motion.div variants={itemVariants} className="mt-6">
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 bg-[#C9A84C] text-[#0F0F0F] font-sans text-[13px]
-                           font-semibold tracking-[0.04em] border border-[#C9A84C]
-                           hover:bg-[#E2C47A] hover:border-[#E2C47A] disabled:opacity-60
-                           disabled:cursor-not-allowed rounded-[4px] transition-all duration-200"
-              >
-                {loading ? <Loader2 size={16} className="animate-spin" /> : "Sign In"}
-              </Button>
-            </motion.div>
-          </>
-        ) : (
-          <>
-            {/* OTP mode */}
-            <motion.div variants={itemVariants} className="flex flex-col gap-1.5 mb-6">
-              <Label htmlFor="otp-email" className="font-sans text-[12px] font-medium tracking-[0.06em] uppercase text-[#5A5750]">
-                Email address
-              </Label>
-              <div className="relative">
-                <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5A5750]" strokeWidth={1.5} />
-                <Input
-                  id="otp-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                  disabled={otpSent}
-                  className="pl-10 h-11 bg-[#1E1E1E] border-white/[0.1] text-[#F0EDE6]
-                             font-sans text-sm font-light placeholder:text-[#5A5750]
-                             focus:border-[rgba(201,168,76,0.4)] focus:ring-0 rounded-[4px]
-                             disabled:opacity-50 transition-colors duration-200"
-                />
-              </div>
-            </motion.div>
-
-            {otpSent && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: EASE_OUT }}
-                className="mb-4 px-4 py-3 bg-[rgba(201,168,76,0.08)] border border-[rgba(201,168,76,0.2)]
-                           rounded-[4px] font-sans text-[13px] text-[#C9A84C] leading-relaxed"
-              >
-                A 6-digit code was sent to <strong>{email}</strong>. Check your inbox and enter it on the next screen.
-              </motion.div>
-            )}
-
-            <motion.div variants={itemVariants}>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 bg-[#C9A84C] text-[#0F0F0F] font-sans text-[13px]
-                           font-semibold tracking-[0.04em] border border-[#C9A84C]
-                           hover:bg-[#E2C47A] disabled:opacity-60 rounded-[4px] transition-all duration-200"
-              >
-                {loading
-                  ? <Loader2 size={16} className="animate-spin" />
-                  : otpSent ? "Resend Code" : "Send OTP Code"
-                }
-              </Button>
-              {otpSent && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="mt-3"
-                >
-                  <Link href="/verify-otp"
-                    className="block w-full h-11 flex items-center justify-center
-                               bg-transparent border border-[rgba(201,168,76,0.3)] text-[#C9A84C]
-                               font-sans text-[13px] font-semibold tracking-[0.04em]
-                               hover:border-[rgba(201,168,76,0.5)] hover:bg-[rgba(201,168,76,0.05)]
-                               rounded-[4px] no-underline transition-all duration-200"
-                  >
-                    Enter OTP Code →
-                  </Link>
-                </motion.div>
-              )}
-            </motion.div>
-          </>
+        {/* Error */}
+        {error && (
+          <motion.p
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="font-sans text-[12px] text-red-400 mt-2"
+          >
+            {error}
+          </motion.p>
         )}
+
+        <motion.div variants={itemVariants} className="mt-6">
+          <Button
+            type="submit"
+            disabled={loading || !!socialLoading}
+            className="w-full h-11 bg-[#C9A84C] text-[#0F0F0F] font-sans text-[13px]
+                       font-semibold tracking-[0.04em] border border-[#C9A84C]
+                       hover:bg-[#E2C47A] hover:border-[#E2C47A] disabled:opacity-60
+                       disabled:cursor-not-allowed rounded-[4px] transition-all duration-200"
+          >
+            {loading ? <Loader2 size={16} className="animate-spin" /> : "Sign In"}
+          </Button>
+        </motion.div>
       </form>
 
-      {/* Terms */}
       <motion.p variants={itemVariants} className="mt-6 font-sans text-[11px] text-[#5A5750] leading-relaxed text-center">
         By continuing, you agree to our{" "}
-        <Link href="/terms" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">
-          Terms of Service
-        </Link>{" "}
+        <Link href="/terms" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">Terms of Service</Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">
-          Privacy Policy
-        </Link>.
+        <Link href="/privacy" className="text-[#8A8680] hover:text-[#C9A84C] no-underline transition-colors duration-200">Privacy Policy</Link>.
       </motion.p>
     </motion.div>
   );
@@ -290,7 +234,6 @@ function GoogleIcon() {
     </svg>
   );
 }
-
 function AppleIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="#F0EDE6" aria-hidden="true">

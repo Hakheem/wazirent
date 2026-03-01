@@ -230,20 +230,29 @@
 
 /* Utility classes - these need to be in the global layer */
 @layer utilities {
-  .padded {
-    padding-left: clamp(1.5rem, 5vw, 4rem);
-    padding-right: clamp(1.5rem, 5vw, 4rem);
-  }
+ .padded {
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(1.5rem, 5vw, 4rem);
+  padding-right: clamp(1.5rem, 5vw, 4rem);
+}
 
-  .padded-sm {
-    padding-left: clamp(1rem, 3vw, 2rem);
-    padding-right: clamp(1rem, 3vw, 2rem);
-  }
+.padded-sm {
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(1rem, 3vw, 2rem);
+  padding-right: clamp(1rem, 3vw, 2rem);
+}
 
-  .padded-lg {
-    padding-left: clamp(2rem, 8vw, 6rem);
-    padding-right: clamp(2rem, 8vw, 6rem);
-  }
+.padded-lg {
+  max-width: 1400px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(2rem, 8vw, 6rem);
+  padding-right: clamp(2rem, 8vw, 6rem);
+}
 
   .wr-bg {
     background-color: #0F0F0F;

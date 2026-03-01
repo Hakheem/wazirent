@@ -15,7 +15,7 @@ const formVariants: Variants = {
   hidden: { opacity: 0, x: 32 },
   visible: { opacity: 1, x: 0, transition: { duration: 0.7, ease: EASE_OUT } },
 };
-
+ 
 const QUOTES = [
   { text: "Your next home is one search away.", sub: "Thousands of verified listings across Kenya." },
   { text: "Property made simple.", sub: "Buy, rent, lease — all in one place." },

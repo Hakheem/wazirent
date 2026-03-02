@@ -32,7 +32,7 @@ export const PLANS: Plan[] = [
     features: ["40 active listings", "Lead management", "Analytics"],
   },
   {
-    id: "PRO",
+    id: "PRO", 
     name: "Pro",
     price: "KES 5,760",
     period: "/mo",

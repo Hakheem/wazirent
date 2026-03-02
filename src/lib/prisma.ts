@@ -11,7 +11,7 @@ const prismaClientSingleton = () => {
   const adapter = new PrismaPg(pool);
 
   // 3. Pass the adapter to the client
-  return new PrismaClient({ 
+  return new PrismaClient({  
     adapter,
     log: ["query", "info", "warn", "error"] 
   });

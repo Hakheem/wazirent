@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { StepHeader } from "./StepHeader";
 import { NavButtons } from "./NavButtons";
 import { User, Building2, Check } from "lucide-react";
-import { EXPERIENCE_OPTIONS, SPECIALISATIONS, EASE } from "../constants";
+import { EXPERIENCE_OPTIONS, SPECIALISATIONS, EASE } from "../../../lib/constants";
 import { ProfessionalState, AgentType } from "../types";
 
 interface ProfessionalStepProps {

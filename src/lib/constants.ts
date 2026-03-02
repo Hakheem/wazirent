@@ -1,4 +1,4 @@
-import { Plan } from "./types";
+import { Plan } from "../app/onboarding/types";
 
 export const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -45,3 +45,4 @@ export const PLANS: Plan[] = [
 
 export const STEPS = ["Identity", "Professional", "Profile", "Plan", "Legal"];
 
+ 

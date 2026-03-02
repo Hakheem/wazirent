@@ -1,13 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-
-  // ─── Package import optimisation ─────────────────────────────────────────
-  // Fixes Turbopack "module factory is not available" HMR crash.
-  // Rewrites barrel imports (e.g. lucide-react) into individual deep imports
-  // automatically — no code changes needed anywhere else.
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    serverActions: {
+      bodySizeLimit: "15mb",
+    },
   },
 
   // ─── Image optimization ──────────────────────────────────────────────────
@@ -30,7 +28,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 60,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-    imageSizes:  [16, 32, 48, 64, 96, 128, 256, 384],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
 
   // ─── Compression ─────────────────────────────────────────────────────────
@@ -45,11 +43,11 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
-          { key: "X-Frame-Options",           value: "SAMEORIGIN" },
-          { key: "X-Content-Type-Options",    value: "nosniff" },
-          { key: "Referrer-Policy",           value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
-          { key: "X-XSS-Protection",          value: "1; mode=block" },
+          { key: "X-XSS-Protection", value: "1; mode=block" },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(self), interest-cohort=()",
@@ -75,14 +73,14 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source:      "/listings",
+        source: "/listings",
         destination: "/properties",
-        permanent:   true,
+        permanent: true,
       },
       {
-        source:      "/listings/:path*",
+        source: "/listings/:path*",
         destination: "/properties/:path*",
-        permanent:   true,
+        permanent: true,
       },
     ];
   },
@@ -93,7 +91,6 @@ const nextConfig: NextConfig = {
       fullUrl: process.env.NODE_ENV === "development",
     },
   },
-
 };
 
 export default nextConfig;

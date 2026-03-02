@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, ArrowRight } from "lucide-react";
-import { EASE } from "../constants";
+import { EASE } from "../../../lib/constants";
 
 export function SuccessStep() {
   const router = useRouter();

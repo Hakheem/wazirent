@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "@/components/ui/sonner"
 
 // ─── Fonts ────────────────────────────────────────────────────────────────────
 
@@ -122,6 +123,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         {children}
+         <Toaster />
       </body>
     </html>
   );

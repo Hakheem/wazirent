@@ -5,9 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StepHeader } from "./StepHeader";
 import { NavButtons } from "./NavButtons";
-import { KENYAN_COUNTIES } from "../constants";
+import { KENYAN_COUNTIES } from "../../../lib/constants";
 import { IdentityState } from "../types";
-import { EASE } from "../constants";
+import { EASE } from "../../../lib/constants";
 
 interface IdentityStepProps {
   identity: IdentityState;

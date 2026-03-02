@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { StepHeader } from "./StepHeader";
 import { NavButtons } from "./NavButtons";
 import { Upload, User } from "lucide-react";
-import { EASE } from "../constants";
+import { EASE } from "../../../lib/constants";
 import { ProfileState } from "../types";
 
 interface ProfileStepProps {

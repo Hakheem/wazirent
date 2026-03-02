@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { StepHeader } from "./StepHeader";
 import { NavButtons } from "./NavButtons";
-import { EASE } from "../constants";
+import { EASE } from "../../../lib/constants";
 
 interface LegalStepProps {
   acceptedTerms: boolean;
@@ -56,7 +56,7 @@ export function LegalStep({ acceptedTerms, setAcceptedTerms, error, loading, onC
         >
           {acceptedTerms && (
             <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
-              <path d="M1 4L4 7.5L10 1" stroke="#0F0F0F" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M1 4L4 7.5L10 1" stroke="#0F0F0F" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
         </div>

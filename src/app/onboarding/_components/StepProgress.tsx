@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { STEPS } from "../constants";
+import { STEPS } from "../../../lib/constants";
 
 interface StepProgressProps {
   currentStep: number;

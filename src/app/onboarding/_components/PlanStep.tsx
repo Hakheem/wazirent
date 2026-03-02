@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { StepHeader } from "./StepHeader";
 import { NavButtons } from "./NavButtons";
 import { Check } from "lucide-react";
-import { PLANS, EASE } from "../constants";
+import { PLANS, EASE } from "../../../lib/constants";
 
 interface PlanStepProps {
   selectedPlan: string;

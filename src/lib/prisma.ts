@@ -4,16 +4,16 @@ import "dotenv/config";
 import { PrismaClient } from "@/generated/prisma/client";
 
 const prismaClientSingleton = () => {
-  // 1. Setup the standard Node-Postgres pool
+  // connectionString is required for the Pool
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   
-  // 2. Wrap it in the Prisma 7 Driver Adapter
+  // Create the adapter
   const adapter = new PrismaPg(pool);
 
-  // 3. Pass the adapter to the client
+  // Instantiate client with adapter
   return new PrismaClient({  
     adapter,
-    log: ["query", "info", "warn", "error"] 
+    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"]
   });
 };
 
@@ -26,4 +26,3 @@ const prisma = globalThis.prisma ?? prismaClientSingleton();
 if (process.env.NODE_ENV !== "production") globalThis.prisma = prisma;
 
 export default prisma;
-

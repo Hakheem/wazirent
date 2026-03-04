@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Menu, Plus, Home, User, LogOut, LayoutDashboard, Bookmark } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Menu, Plus, User, LogOut, LayoutDashboard, Bookmark } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
+import Image from "next/image";
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -84,17 +86,22 @@ export default function Navbar() {
       {/* Grid container - 3 columns with auto widths */}
       <div className="grid grid-cols-[auto_1fr_auto] items-center h-full w-full">
         
-        {/* Logo - left */}
-        <Link href="/" aria-label="WaziRent — Home" className="flex items-center gap-2.5 no-underline cursor-pointer justify-self-start">
+        {/* Logo - left - fitted to header height */}
+        <Link href="/" aria-label="WaziRent — Home" className="flex items-center h-full no-underline cursor-pointer justify-self-start">
           <motion.div
-            whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }}
-            className="w-[34px] h-[34px] bg-[#C9A84C] rounded-[2px] flex items-center justify-center text-[#0F0F0F] shrink-0"
+            whileHover={{ scale: 1.05 }} 
+            whileTap={{ scale: 0.97 }}
+            className="relative h-[48px] w-auto aspect-[440/150]"
           >
-            <Home size={16} strokeWidth={2} />
+            <Image
+              src='/logo.png'
+              alt='wazirent logo'
+              fill
+              priority
+              sizes="(max-width: 768px) 120px, 160px"
+              className="object-contain object-left"
+            />
           </motion.div>
-          <span className="font-serif text-[22px] font-medium text-[#F0EDE6] tracking-[0.02em]">
-            Wazi<span className="text-[#C9A84C]">Rent</span>
-          </span>
         </Link>
 
         {/* Desktop nav - center */}
@@ -120,8 +127,17 @@ export default function Navbar() {
         {/* Right side actions */}
         <div className="flex items-center gap-3 lg:gap-4 justify-self-end">
 
+          {/* Loading state - skeleton */}
           {isPending && (
-            <div className="w-5 h-5 rounded-full border-2 border-[#8A8680]/30 border-t-[#C9A84C] animate-spin" />
+            <>
+              {/* Desktop skeleton */}
+              <div className="hidden lg:flex items-center gap-3">
+                <Skeleton className="h-9 w-20 bg-white/5 rounded-md" />
+                <Skeleton className="h-9 w-28 bg-white/5 rounded-md" />
+              </div>
+              {/* Mobile skeleton */}
+              <Skeleton className="lg:hidden h-10 w-10 bg-white/5 rounded-md" />
+            </>
           )}
 
           {/* Unauthenticated — desktop only */}
@@ -150,7 +166,7 @@ export default function Navbar() {
           {!isPending && user && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="hidden wr-bg-card lg:flex items-center gap-2.5 px-3 py-1 rounded-md
+                <button className="hidden lg:flex items-center gap-2.5 px-3 py-1 rounded-md
                                    border border-white/[0.1] hover:border-[rgba(201,168,76,0.35)]
                                    bg-white/[0.03] hover:bg-white/[0.05]
                                    transition-all duration-200 cursor-pointer outline-none focus:outline-none group">
@@ -169,7 +185,7 @@ export default function Navbar() {
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="end" sideOffset={14}
-                className="w-52 wr-bg-section border border-white/[0.08] text-[#F0EDE6] rounded-[6px] p-1 shadow-[0_8px_32px_rgba(0,0,0,0.6)]">
+                className="w-52 border border-white/[0.08] text-[#F0EDE6] rounded-[6px] p-1 shadow-[0_8px_32px_rgba(0,0,0,0.6)] bg-[#1A1A1A]">
 
                 {/* User info header */}
                 <div className="flex items-center gap-3 px-3 py-3 mb-1">
@@ -236,138 +252,159 @@ export default function Navbar() {
             </DropdownMenu>
           )}
 
-          {/* Hamburger */}
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open menu"
-                className="lg:hidden text-[#8A8680] border border-white/10 cursor-pointer hover:bg-white/5">
-                <Menu size={20} />
-              </Button>
-            </SheetTrigger>
+          {/* Hamburger - only show when not loading and user state is determined */}
+          {!isPending && (
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Open menu"
+                  className="lg:hidden text-[#8A8680] border border-white/10 cursor-pointer hover:bg-white/5">
+                  <Menu size={20} />
+                </Button>
+              </SheetTrigger>
 
-            <AnimatePresence>
-              {open && (
-                <SheetContent side="right"
-                  className="border-l border-white/[0.07] bg-[rgba(15,15,15,0.98)]
-                             backdrop-blur-xl w-[min(360px,90vw)] p-0 flex flex-col">
-                  <motion.div
-                    variants={mobileMenuVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    className="flex flex-col h-full"
-                  >
-                    {/* Logged-in: user card */}
-                    {user && (
-                      <div className="flex items-center gap-3.5 px-10 pt-10 pb-6 border-b border-white/[0.06]">
-                        <Avatar className="h-11 w-11 ring-1 ring-[#C9A84C]/40 shrink-0">
-                          <AvatarImage src={user.image ?? ""} alt={user.name ?? ""} />
-                          <AvatarFallback className="bg-[#1A1208] text-[#C9A84C] text-[14px] font-medium">
-                            {initials}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <p className="font-sans text-[15px] font-medium text-[#F0EDE6] truncate">{user.name}</p>
-                          <p className="font-sans text-[12px] text-[#5A5750] truncate">{user.email}</p>
-                          <span className="inline-block mt-1 font-sans text-[10px] tracking-[0.08em] uppercase px-2 py-0.5 rounded-full border"
-                            style={{
-                              color:           role === "ADMIN" ? "#C9A84C" : "#8A8680",
-                              borderColor:     role === "ADMIN" ? "rgba(201,168,76,0.3)" : "rgba(255,255,255,0.08)",
-                              backgroundColor: role === "ADMIN" ? "rgba(201,168,76,0.08)" : "transparent",
-                            }}>
-                            {role === "ADMIN" ? "Admin" : role === "AGENT" ? "Agent" : "Member"}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Nav links */}
-                    <ul className="flex flex-col m-0 p-0 list-none px-10 pt-6">
-                      {NAV_LINKS.map(({ label, href }, i) => (
-                        <motion.li key={label} custom={i} variants={mobileLinkVariants} initial="hidden" animate="visible"
-                          className="border-b border-white/[0.06]">
-                          <Link href={href} onClick={() => setOpen(false)}
-                            className="block py-5 font-serif text-[38px] font-light tracking-[0.01em] no-underline
-                                       transition-colors duration-300 hover:text-[#F0EDE6] cursor-pointer"
-                            style={{ color: pathname === href ? "#C9A84C" : "#5A5750" }}
+              <AnimatePresence>
+                {open && (
+                  <SheetContent side="right"
+                    className="border-l border-white/[0.07] bg-[rgba(15,15,15,0.98)]
+                               backdrop-blur-xl w-[min(360px,90vw)] p-0 flex flex-col">
+                    <motion.div
+                      variants={mobileMenuVariants}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      className="flex flex-col h-full"
+                    >
+                      {/* Logo in mobile menu - fitted */}
+                      <div className="px-10 pt-10 pb-4">
+                        <Link href="/" onClick={() => setOpen(false)} className="inline-block">
+                          <motion.div
+                            whileHover={{ scale: 1.05 }} 
+                            whileTap={{ scale: 0.97 }}
+                            className="relative h-[40px] w-auto aspect-[440/150]"
                           >
-                            {label}
-                          </Link>
-                        </motion.li>
-                      ))}
-                    </ul>
+                            <Image
+                              src='/logo.png'
+                              alt='wazirent logo'
+                              fill
+                              sizes="160px"
+                              className="object-contain object-left"
+                            />
+                          </motion.div>
+                        </Link>
+                      </div>
 
-                    {/* Logged-in: quick links */}
-                    {user && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.38, duration: 0.4 }}
-                        className="px-10 pt-6 flex flex-col"
-                      >
-                        {isAgentOrAdmin && (
-                          <Link href={role === "ADMIN" ? "/admin" : "/dashboard"} onClick={() => setOpen(false)}
+                      {/* Logged-in: user card */}
+                      {user && (
+                        <div className="flex items-center gap-3.5 px-10 pt-2 pb-6 border-b border-white/[0.06]">
+                          <Avatar className="h-11 w-11 ring-1 ring-[#C9A84C]/40 shrink-0">
+                            <AvatarImage src={user.image ?? ""} alt={user.name ?? ""} />
+                            <AvatarFallback className="bg-[#1A1208] text-[#C9A84C] text-[14px] font-medium">
+                              {initials}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <p className="font-sans text-[15px] font-medium text-[#F0EDE6] truncate">{user.name}</p>
+                            <p className="font-sans text-[12px] text-[#5A5750] truncate">{user.email}</p>
+                            <span className="inline-block mt-1 font-sans text-[10px] tracking-[0.08em] uppercase px-2 py-0.5 rounded-full border"
+                              style={{
+                                color:           role === "ADMIN" ? "#C9A84C" : "#8A8680",
+                                borderColor:     role === "ADMIN" ? "rgba(201,168,76,0.3)" : "rgba(255,255,255,0.08)",
+                                backgroundColor: role === "ADMIN" ? "rgba(201,168,76,0.08)" : "transparent",
+                              }}>
+                              {role === "ADMIN" ? "Admin" : role === "AGENT" ? "Agent" : "Member"}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Nav links */}
+                      <ul className="flex flex-col m-0 p-0 list-none px-10 pt-6">
+                        {NAV_LINKS.map(({ label, href }, i) => (
+                          <motion.li key={label} custom={i} variants={mobileLinkVariants} initial="hidden" animate="visible"
+                            className="border-b border-white/[0.06]">
+                            <Link href={href} onClick={() => setOpen(false)}
+                              className="block py-5 font-serif text-[38px] font-light tracking-[0.01em] no-underline
+                                         transition-colors duration-300 hover:text-[#F0EDE6] cursor-pointer"
+                              style={{ color: pathname === href ? "#C9A84C" : "#5A5750" }}
+                            >
+                              {label}
+                            </Link>
+                          </motion.li>
+                        ))}
+                      </ul>
+
+                      {/* Logged-in: quick links */}
+                      {user && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.38, duration: 0.4 }}
+                          className="px-10 pt-6 flex flex-col"
+                        >
+                          {isAgentOrAdmin && (
+                            <Link href={role === "ADMIN" ? "/admin" : "/dashboard"} onClick={() => setOpen(false)}
+                              className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-[#8A8680]
+                                         no-underline hover:text-[#F0EDE6] transition-colors duration-200
+                                         border-b border-white/[0.05] cursor-pointer">
+                              <LayoutDashboard size={16} strokeWidth={1.5} />
+                              Dashboard
+                            </Link>
+                          )}
+                          <Link href="/saved" onClick={() => setOpen(false)}
                             className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-[#8A8680]
                                        no-underline hover:text-[#F0EDE6] transition-colors duration-200
                                        border-b border-white/[0.05] cursor-pointer">
-                            <LayoutDashboard size={16} strokeWidth={1.5} />
-                            Dashboard
+                            <Bookmark size={16} strokeWidth={1.5} />
+                            Saved Properties
                           </Link>
-                        )}
-                        <Link href="/saved" onClick={() => setOpen(false)}
-                          className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-[#8A8680]
-                                     no-underline hover:text-[#F0EDE6] transition-colors duration-200
-                                     border-b border-white/[0.05] cursor-pointer">
-                          <Bookmark size={16} strokeWidth={1.5} />
-                          Saved Properties
-                        </Link>
-                        <Link href="/account" onClick={() => setOpen(false)}
-                          className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-[#8A8680]
-                                     no-underline hover:text-[#F0EDE6] transition-colors duration-200
-                                     border-b border-white/[0.05] cursor-pointer">
-                          <User size={16} strokeWidth={1.5} />
-                          Account
-                        </Link>
-                        <button type="button"
-                          onClick={() => { setOpen(false); handleLogout(); }}
-                          className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-red-400
-                                     bg-transparent border-none cursor-pointer hover:text-red-300
-                                     transition-colors duration-200 w-full text-left mt-1">
-                          <LogOut size={16} strokeWidth={1.5} />
-                          Sign Out
-                        </button>
-                      </motion.div>
-                    )}
+                          <Link href="/account" onClick={() => setOpen(false)}
+                            className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-[#8A8680]
+                                       no-underline hover:text-[#F0EDE6] transition-colors duration-200
+                                       border-b border-white/[0.05] cursor-pointer">
+                            <User size={16} strokeWidth={1.5} />
+                            Account
+                          </Link>
+                          <button type="button"
+                            onClick={() => { setOpen(false); handleLogout(); }}
+                            className="flex items-center gap-3 py-3.5 font-sans text-[14px] text-red-400
+                                       bg-transparent border-none cursor-pointer hover:text-red-300
+                                       transition-colors duration-200 w-full text-left mt-1">
+                            <LogOut size={16} strokeWidth={1.5} />
+                            Sign Out
+                          </button>
+                        </motion.div>
+                      )}
 
-                    {/* Unauthenticated — bottom CTA */}
-                    {!user && !isPending && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.45, duration: 0.4 }}
-                        className="flex flex-col gap-3 px-10 pt-10 mt-auto pb-12"
-                      >
-                        <Button variant="outline" asChild
-                          className="w-full h-12 font-sans text-[14px] font-normal tracking-[0.04em]
-                                     text-[#8A8680] bg-transparent border border-white/[0.12] cursor-pointer">
-                          <Link href="/sign-in">Sign In</Link>
-                        </Button>
-                        <Button asChild
-                          className="w-full h-12 font-sans text-[14px] font-semibold tracking-[0.04em]
-                                     bg-[#C9A84C] text-[#0F0F0F] hover:bg-[#E2C47A] cursor-pointer">
-                          <Link href="/sign-up">Get Started</Link>
-                        </Button>
-                      </motion.div>
-                    )}
+                      {/* Unauthenticated — bottom CTA */}
+                      {!user && !isPending && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.45, duration: 0.4 }}
+                          className="flex flex-col gap-3 px-10 pt-10 mt-auto pb-12"
+                        >
+                          <Button variant="outline" asChild
+                            className="w-full h-12 font-sans text-[14px] font-normal tracking-[0.04em]
+                                       text-[#8A8680] bg-transparent border border-white/[0.12] cursor-pointer">
+                            <Link href="/sign-in">Sign In</Link>
+                          </Button>
+                          <Button asChild
+                            className="w-full h-12 font-sans text-[14px] font-semibold tracking-[0.04em]
+                                       bg-[#C9A84C] text-[#0F0F0F] hover:bg-[#E2C47A] cursor-pointer">
+                            <Link href="/sign-up">Get Started</Link>
+                          </Button>
+                        </motion.div>
+                      )}
 
-                  </motion.div>
-                </SheetContent>
-              )}
-            </AnimatePresence>
-          </Sheet>
-
+                    </motion.div>
+                  </SheetContent>
+                )}
+              </AnimatePresence>
+            </Sheet>
+          )}
         </div>
       </div>
     </motion.header>
   );
 }
+

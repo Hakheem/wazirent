@@ -12,7 +12,7 @@ const agents = [
   {
     id: 1,
     name: "Sarah Johnson",
-    title: "Senior Property Agent",
+    title: "Senior Property Agent", 
     location: "San Francisco, CA",
     rating: 4.9,
     reviews: 127,

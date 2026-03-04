@@ -348,7 +348,7 @@ export default function AboutPage() {
             viewport={{ once: true }}
             className="lg:col-span-5 relative"
           >
-            <div className="aspect-square rounded-full h-[5rem] w-[5rem] overflow-hidden border-2 border-[#C9A84C]/20">
+            <div className="aspect-square rounded-full h-[15rem] w-[15rem] overflow-hidden border-2 border-[#C9A84C]/20">
               <Image 
                 src="/Profile Image.png"
                 alt="Hector - Founder"

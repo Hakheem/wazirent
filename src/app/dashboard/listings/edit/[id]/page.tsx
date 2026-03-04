@@ -23,11 +23,9 @@ export default async function EditListingPage({
 
   if (!listing) notFound();
 
-  // FIX: Serialize the data so it can be passed to the Client Component
-  // We convert the Decimal to a Number (or String) and Dates to ISO strings
   const serializedListing = {
     ...listing,
-    price: listing.price.toNumber(), // Convert Decimal to standard Number
+    price: listing.price.toNumber(), 
     createdAt: listing.createdAt.toISOString(),
     updatedAt: listing.updatedAt.toISOString(),
     featuredUntil: listing.featuredUntil?.toISOString() || null,
@@ -35,7 +33,7 @@ export default async function EditListingPage({
   };
 
   return (
-    <div className="py-12 ">
+    <div className=" ">
       <div className="container mx-auto px-4">
         <ListingForm initialData={serializedListing} />
       </div>

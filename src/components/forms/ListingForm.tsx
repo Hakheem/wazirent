@@ -21,6 +21,7 @@ import {
   Trash2, 
   Star 
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const LISTING_TYPES = [
   { value: "FOR_SALE", label: "For Sale" },
@@ -43,6 +44,7 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const [details, setDetails] = useState({
@@ -71,16 +73,18 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
 
   async function handleDelete() {
     if (!confirm("Are you sure? This action is permanent.")) return;
-    setSaving(true);
+    setLoading(true);
     const res = await deleteListing(initialData.id);
     if (res.ok) router.push("/dashboard/listings");
-    else { setError(res.error); setSaving(false); }
+    else { setError(res.error); setLoading(false); }
   }
 
   async function handleFeature() {
+    setLoading(true);
     const res = await featureListing(initialData.id, "dummy_paystack_ref");
     if (res.ok) router.refresh();
     else setError(res.error);
+    setLoading(false);
   }
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -128,6 +132,34 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
       setError(res.error);
       setSaving(false);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="max-w-170 mx-auto pb-20">
+        <div className="mb-12 flex items-center justify-between">
+          <div>
+            <Skeleton className="h-8 w-48 bg-white/5" />
+            <Skeleton className="h-4 w-24 bg-white/5 mt-2" />
+          </div>
+          <div className="flex gap-1">
+            {[0, 1, 2, 3].map((s) => (
+              <Skeleton key={s} className="h-1 w-8 rounded-full bg-white/5" />
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <Skeleton className="h-32 w-full bg-white/5 rounded-lg" />
+          <div className="grid grid-cols-2 gap-4">
+            <Skeleton className="h-12 bg-white/5 rounded-lg" />
+            <Skeleton className="h-12 bg-white/5 rounded-lg" />
+          </div>
+          <Skeleton className="h-40 w-full bg-white/5 rounded-lg" />
+          <Skeleton className="h-12 w-full bg-white/5 rounded-lg" />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -257,7 +289,11 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
               {photos.map((p, i) => (
                 <div key={i} className="aspect-video rounded overflow-hidden relative border border-white/10 bg-white/5">
                   <img src={p.preview} className="w-full h-full object-cover" alt="Preview" />
-                  {p.uploading && <div className="absolute inset-0 bg-black/60 flex items-center justify-center"><Loader2 className="animate-spin text-[#C9A84C]" size={20} /></div>}
+                  {p.uploading && (
+                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                      <Skeleton className="w-12 h-12 rounded-full bg-white/10" />
+                    </div>
+                  )}
                   <button type="button" onClick={() => setPhotos(photos.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 bg-black/60 rounded-full p-1 hover:bg-red-500 transition-colors"><X size={12} className="text-white" /></button>
                 </div>
               ))}
@@ -265,7 +301,12 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setStep(2)} className="h-12 flex-1 border-white/10 text-[#F0EDE6] bg-transparent">Back</Button>
               <Button onClick={onSubmit} disabled={saving || photos.some(p => p.uploading)} className="h-12 flex-2  font-bold">
-                {saving ? <Loader2 className="animate-spin" size={20} /> : initialData ? "Save Changes" : "Publish Listing"}
+                {saving ? (
+                  <>
+                    <Skeleton className="w-5 h-5 rounded-full bg-white/20 mr-2" />
+                    <Skeleton className="w-24 h-4 bg-white/20" />
+                  </>
+                ) : initialData ? "Save Changes" : "Publish Listing"}
               </Button>
             </div>
           </motion.div>
@@ -282,13 +323,29 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
                 </h3>
                 <p className="text-[12px] text-[#8A8680] mt-1">Stand out at the top for 7 days.</p>
               </div>
-              <Button onClick={handleFeature} className="bg-[#C9A84C] text-black h-10 px-6 text-[12px] font-bold hover:bg-[#E2C47A]">PAY KES 125</Button>
+              <Button onClick={handleFeature} disabled={loading} className="bg-[#C9A84C] text-black h-10 px-6 text-[12px] font-bold hover:bg-[#E2C47A]">
+                {loading ? (
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4 rounded-full bg-black/20" />
+                    <Skeleton className="w-16 h-3 bg-black/20" />
+                  </div>
+                ) : "PAY KES 125"}
+              </Button>
             </div>
           )}
           <div className="p-4 rounded-xl border border-red-500/10 bg-red-500/5 flex items-center justify-between">
             <span className="text-[11px] p-text uppercase tracking-widest font-medium">Danger Zone</span>
-            <button type="button" onClick={handleDelete} className="cursor-pointer p-text hover:text-red-400 text-xs flex items-center gap-2 transition-colors">
-              <Trash2 size={14} className=' ' /> Delete Forever
+            <button type="button" onClick={handleDelete} disabled={loading} className="cursor-pointer p-text hover:text-red-400 text-xs flex items-center gap-2 transition-colors disabled:opacity-50">
+              {loading ? (
+                <>
+                  <Skeleton className="w-4 h-4 rounded-full bg-red-500/20" />
+                  <Skeleton className="w-24 h-3 bg-red-500/20" />
+                </>
+              ) : (
+                <>
+                  <Trash2 size={14} className=' ' /> Delete Forever
+                </>
+              )}
             </button>
           </div>
         </div>

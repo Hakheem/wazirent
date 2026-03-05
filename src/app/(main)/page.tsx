@@ -17,7 +17,7 @@ export default function Home() {
       <TrustSection />
       <WhyChooseUs />
       <FeaturedListings />
-      <HowToBuy />
+      <HowToBuy /> 
       <ValueProposition />
       <TestimonialsSection />
       <BlogSection />

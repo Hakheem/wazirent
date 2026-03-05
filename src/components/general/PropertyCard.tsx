@@ -3,223 +3,183 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { BedDouble, Bath, Maximize2, MapPin, Heart, Sparkles, ArrowRight } from "lucide-react";
+import { BedDouble, Bath, Maximize2, MapPin, Star } from "lucide-react";
+import { Merriweather } from "next/font/google";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Merriweather } from "next/font/google";
+import WishlistButton from "@/app/(main)/properties/_components/WishlistButton";
+import { LISTING_TYPE_LABELS } from "@/lib/listings";
+import type { ListingWithAgent } from "@/actions/listing";
 
-// ─── Font Configuration ───────────────────────────────────────────────────────
-const playfair = Merriweather({ 
-  subsets: ["latin"], 
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-playfair",
-  display: "swap",
+const merriweather = Merriweather({
+  subsets:  ["latin"],
+  weight:   ["400", "700"],
+  variable: "--font-merriweather",
+  display:  "swap",
 });
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export type ListingType =
-  | "for-sale"
-  | "for-rent"
-  | "airbnb"
-  | "land-for-sale"
-  | "lease"
-  | "commercial"
-  | "short-let";
-
-export interface PropertyCardProps {
-  id: string;
-  slug: string;
-  title: string;
-  location: string;
-  price: string;
-  priceNote?: string;
-  imageSrc: string;
-  imageAlt: string;
-  listingType: ListingType;
-  beds?: number;
-  baths?: number;
-  sizeSqm?: number;
-  agentInitials: string;
-  agentName: string;
-  featured?: boolean;
-  isNew?: boolean;
-  isVerified?: boolean;
+function formatPrice(price: number): string {
+  return `KES ${Number(price).toLocaleString("en-KE")}`;
 }
 
-// ─── Badge Config ─────────────────────────────────────────────────────────────
-const BADGE_LABEL: Record<ListingType, string> = {
-  "for-sale": "For Sale",
-  "for-rent": "For Rent",
-  airbnb: "Airbnb",
-  "land-for-sale": "Land",
-  lease: "Lease",
-  commercial: "Commercial",
-  "short-let": "Short Let",
-};
+function getInitials(name: string | null | undefined): string {
+  if (!name) return "WR";
+  return name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+}
 
-export default function PropertyCard({
-  slug,
-  title,
-  location,
-  price,
-  priceNote = "/asking",
-  imageSrc,
-  imageAlt,
-  listingType,
-  beds,
-  baths,
-  sizeSqm,
-  agentInitials,
-  agentName,
-  featured = false,
-  isNew = false,
-  isVerified = true,
-}: PropertyCardProps) {
-  
-  const [isLiked, setIsLiked] = useState(false);
+function isFeaturedActive(featuredUntil: Date | string | null | undefined): boolean {
+  if (!featuredUntil) return false;
+  return new Date(featuredUntil) > new Date();
+}
+
+interface PropertyCardProps {
+  listing: ListingWithAgent;
+}
+
+export default function PropertyCard({ listing }: PropertyCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  const handleWishlist = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation(); 
-    setIsLiked(!isLiked);
-  };
+  if (!listing) return null;
 
-  const cardContent = (
+  const featured    = isFeaturedActive(listing.featuredUntil);
+  const typeLabel   = LISTING_TYPE_LABELS[listing.type] ?? listing.type;
+  const imageSrc    = listing.images?.[0] ?? "/placeholder-property.jpg";
+  const agentName   = listing.agent?.agencyName ?? listing.agent?.name ?? "WaziRent Agent";
+  const initials    = getInitials(agentName);
+  const location    = `${listing.city}, ${listing.county}`;
+  const price       = Number(listing.price);
+
+  const daysAgo = Math.floor(
+    (Date.now() - new Date(listing.createdAt).getTime()) / 86_400_000
+  );
+  const isNew = daysAgo <= 3 && !featured; // never show "New" on featured cards
+
+  return (
     <div
-      className="group relative bg-linear-to-b from-[#1E1E1E] to-[#1A1A1A] 
-                 border border-white/5 rounded-md overflow-hidden no-underline 
-                 transition-all duration-500 hover:border-gold/30 
-                 hover:shadow-[0_15px_20px_-12px_rgba(201,168,76,0.25)]
-                 focus-visible:ring-2 focus-visible:ring-gold"
+      className={`group relative flex flex-col bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A]
+                  rounded-md overflow-hidden transition-all duration-500
+                  hover:shadow-[0_15px_20px_-12px_rgba(201,168,76,0.3)]
+                  ${featured
+                    // ── Featured: gold border, always visible, brightens on hover ──
+                    ? "border-2 border-[#C9A84C]/60 hover:border-[#C9A84C] shadow-[0_0_20px_-8px_rgba(201,168,76,0.25)]"
+                    // ── Regular: subtle white border ──
+                    : "border border-white/5 hover:border-[#C9A84C]/30"
+                  }`}
     >
-      {/* Subtle Gold Accent Line - Top */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-linear-to-r from-transparent via-gold/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-      
-      {/* Media Container */}
+      {/* Top gold accent line — always on featured, hover-only on regular */}
+      <div
+        className={`absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent
+                    via-[#C9A84C]/60 to-transparent z-10 transition-opacity duration-500
+                    ${featured ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+      />
+
+      {/* ── Image ─────────────────────────────────────────────────────────── */}
       <div className="relative overflow-hidden">
         <AspectRatio ratio={4 / 3}>
-          {/* Image with loading state */}
           {!imageLoaded && (
             <Skeleton className="absolute inset-0 bg-[#2A2A2A] animate-pulse" />
           )}
-          
           <Image
             src={imageSrc}
-            alt={imageAlt}
+            alt={listing.title}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className={`object-cover transition-all duration-300 
-                       group-hover:scale-103 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+            className={`object-cover transition-all duration-300
+                        group-hover:scale-[1.03] ${imageLoaded ? "opacity-100" : "opacity-0"}`}
             onLoad={() => setImageLoaded(true)}
           />
-          
-          {/* Multi-layer linear Overlay */}
-          <div className="absolute inset-0 bg-linear-to-t from-[#0F0F0F] via-transparent to-black/30" />
-          <div className="absolute inset-0 bg-linear-to-r from-black/40 via-transparent to-black/20 
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0F0F0F] via-transparent to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/20
                           opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         </AspectRatio>
 
-        {/* Badge Container */}
-        <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-2">
-          {/* Listing Type Badge */}
-          <span className="bg-gold/90 backdrop-blur-md text-charcoal font-sans text-[9px] font-bold 
-                         uppercase tracking-[0.15em] px-3 py-1.5 rounded-md shadow-xl">
-            {BADGE_LABEL[listingType]}
+        {/* ── Badges — top left ─────────────────────────────────────────── */}
+        <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
+
+          {/* Listing type — same gold pill for both featured and regular */}
+          <span className="bg-[#C9A84C]/90 backdrop-blur-md text-[#0F0F0F] font-sans text-[9px]
+                           font-bold uppercase tracking-[0.15em] px-3 py-1.5 rounded-md shadow-xl">
+            {typeLabel}
           </span>
 
-          {/* New Badge */}
+          {/* "New" badge — only on non-featured recent listings */}
           {isNew && (
-            <span className="bg-gold/90 backdrop-blur-md text-charcoal font-sans 
-                           text-[9px] font-bold uppercase tracking-[0.15em] 
-                           px-3 py-1.5 rounded-full shadow-xl flex items-center gap-1">
-              <Sparkles size={10} />
+            <span className="bg-[#4CAF7C]/90 backdrop-blur-md text-white font-sans text-[9px]
+                             font-bold uppercase tracking-[0.12em] px-2.5 py-1.5 rounded-md shadow-xl">
               New
+            </span>
+          )}
+
+          {/* Featured badge — replaces "New" on featured cards, top-left after type pill */}
+          {featured && (
+            <span className="flex items-center gap-1 bg-[#C9A84C]/90 backdrop-blur-md text-[#0F0F0F]
+                             font-sans text-[9px] font-bold uppercase tracking-[0.12em]
+                             px-2.5 py-1.5 rounded-md shadow-xl">
+              {/* Bright filled gold star — stands out from the badge bg */}
+              <Star size={9} className="fill-[#7A5A00] text-[#7A5A00]" strokeWidth={0} />
+              Featured
             </span>
           )}
         </div>
 
-        {/* Wishlist Button */}
-        <motion.button
-          type="button"
-          onClick={handleWishlist}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full 
-                     bg-[#1E1E1E]/40 backdrop-blur-md border border-white/10 
-                     flex items-center justify-center text-white/70 
-                     hover:text-gold hover:bg-black/40 transition-all duration-300
-                     group/heart"
-        >
-          <Heart 
-            size={16} 
-            strokeWidth={isLiked ? 2 : 1.8}
-            className={`transition-all duration-300 ${
-              isLiked 
-                ? 'fill-gold text-gold scale-110' 
-                : 'text-white/70 group-hover/heart:text-gold'
-            }`}
-          />
-        </motion.button>
-
+        {/* ── Wishlist button — always top right, alone ─────────────────── */}
+        <div className="absolute top-3 right-3 z-10">
+          <WishlistButton id={listing.id} />
+        </div>
       </div>
 
-      {/* Content Body */}
-      <Link href={`/properties/${slug}`} className="block no-underline">
+      {/* ── Content ───────────────────────────────────────────────────────── */}
+      <Link href={`/properties/${listing.slug}`} className="block no-underline flex-1">
         <div className="p-5 space-y-4">
           <div>
-            {/* Price Section with Gold Shimmer */}
+            {/* Price — Merriweather, same for featured and regular */}
             <div className="flex items-baseline gap-1.5 mb-1.5">
-              <span className={`${playfair.className} h-text text-xl font-bold text-gold-shimmer leading-none`}>
-                {price}
+              <span className={`${merriweather.className} text-xl font-bold text-[#C9A84C] leading-none`}>
+                {formatPrice(price)}
               </span>
-              {priceNote && (
-                <span className="font-sans p-text text-[10px] font-light text-[#5A5750] uppercase tracking-wider">
-                  {priceNote}
+              {listing.priceNote && (
+                <span className="font-sans text-[10px] font-light text-[#5A5750] uppercase tracking-wider">
+                  {listing.priceNote}
                 </span>
               )}
             </div>
 
             {/* Title */}
-            <h3 className=" text-lg  font-semibold text-[#F0EDE6] 
-                           group-hover:text-gold-light transition-colors 
-                           line-clamp-1 tracking-tight">
-              {title}
+            <h3 className="font-sans text-[15px] font-semibold text-[#F0EDE6]
+                           group-hover:text-[#E2C47A] transition-colors line-clamp-1 tracking-tight">
+              {listing.title}
             </h3>
 
-            {/* Location with Gold Icon */}
+            {/* Location */}
             <div className="flex items-center gap-1.5 mt-2">
-              <MapPin size={12} className="p-text shrink-0" />
+              <MapPin size={12} className="text-[#5A5750] shrink-0" />
               <span className="font-sans text-xs font-light text-[#8A8680] line-clamp-1">
                 {location}
               </span>
             </div>
           </div>
 
-          {/* Features */}
-          {(beds !== undefined || baths !== undefined || sizeSqm !== undefined) && (
+          {/* Features row */}
+          {(listing.beds !== null || listing.baths !== null || listing.sizeSqm !== null) && (
             <>
               <div className="h-px bg-white/5 w-full" />
-              
               <div className="flex items-center gap-4 text-[#8A8680]">
-                {beds !== undefined && (
+                {listing.beds != null && (
                   <div className="flex items-center gap-1.5">
-                    <BedDouble size={14} className="text-gold/60" />
-                    <span className="text-xs font-medium tracking-tight">{beds} Beds</span>
+                    <BedDouble size={14} className="text-[#C9A84C]/60" />
+                    <span className="text-xs font-medium">{listing.beds} Beds</span>
                   </div>
                 )}
-                {baths !== undefined && (
+                {listing.baths != null && (
                   <div className="flex items-center gap-1.5">
-                    <Bath size={14} className="text-gold/60" />
-                    <span className="text-xs font-medium tracking-tight">{baths} Baths</span>
+                    <Bath size={14} className="text-[#C9A84C]/60" />
+                    <span className="text-xs font-medium">{listing.baths} Baths</span>
                   </div>
                 )}
-                {sizeSqm !== undefined && (
+                {listing.sizeSqm != null && (
                   <div className="flex items-center gap-1.5">
-                    <Maximize2 size={13} className="text-gold/60" />
-                    <span className="text-xs font-medium tracking-tight">{sizeSqm}m²</span>
+                    <Maximize2 size={13} className="text-[#C9A84C]/60" />
+                    <span className="text-xs font-medium">{listing.sizeSqm}m²</span>
                   </div>
                 )}
               </div>
@@ -228,46 +188,48 @@ export default function PropertyCard({
         </div>
       </Link>
 
-      {/* Agent Footer with Gold Hover Effect */}
-      <div className="px-5 py-3.5 bg-linear-to-r from-black/20 to-transparent 
-                      border-t border-white/5 flex items-center justify-between
-                      group/footer">
+      {/* ── Agent footer — same for both ──────────────────────────────────── */}
+      <div className="px-5 py-3.5 bg-gradient-to-r from-black/20 to-transparent
+                      border-t border-white/5 flex items-center justify-between group/footer">
         <div className="flex items-center gap-2.5">
           <div className="relative">
-            <div className="w-7 h-7 rounded-full bg-linear-to-br from-gold/20 to-gold/5 
-                           border border-gold/30 flex items-center justify-center 
-                           font-serif text-[10px] font-bold text-gold uppercase
-                           group-hover/footer:border-gold/60 transition-colors">
-              {agentInitials}
+            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#C9A84C]/20 to-[#C9A84C]/5
+                           border border-[#C9A84C]/30 flex items-center justify-center
+                           font-serif text-[10px] font-bold text-[#C9A84C] uppercase
+                           group-hover/footer:border-[#C9A84C]/60 transition-colors overflow-hidden">
+              {listing.agent?.image ? (
+                <Image
+                  src={listing.agent.image}
+                  alt={agentName}
+                  width={28}
+                  height={28}
+                  className="w-full h-full object-cover"
+                />
+              ) : initials}
             </div>
-            {/* Pulse Ring */}
-            <div className="absolute inset-0 rounded-full border border-gold/40 
+            <div className="absolute inset-0 rounded-full border border-[#C9A84C]/40
                             animate-ping opacity-0 group-hover/footer:opacity-100" />
           </div>
           <span className="font-sans text-[9px] font-bold uppercase tracking-widest text-[#5A5750]
-                           group-hover/footer:text-[#8A8680] transition-colors">
+                           group-hover/footer:text-[#8A8680] transition-colors truncate max-w-[120px]">
             {agentName}
           </span>
         </div>
-        
-        <motion.div 
-          initial={{ x: 0 }}
-          whileHover={{ x: 4 }}
-          className=" "
+
+        <Link
+          href={`/properties/${listing.slug}`}
+          className="flex items-center gap-1 text-[#C9A84C]/70 hover:text-[#C9A84C]
+                     transition-colors no-underline"
         >
-        <Link href={`/properties/${slug}`} className="flex items-center gap-1 text-gold/70 group-hover/footer:text-gold transition-colors ">
-          <span className="text-[10px] font-bold uppercase tracking-tight">View Listing</span>
-         {/* <ArrowRight size={12}/> */}
-          </Link>
-        </motion.div>
+          <span className="text-[10px] font-bold uppercase tracking-tight">View</span>
+        </Link>
       </div>
 
-      {/* Subtle Gold Accent Line - Bottom */}
-      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-linear-to-r from-transparent via-gold/30 to-transparent 
-                      opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      {/* Bottom gold accent line */}
+      <div className={`absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent
+                       via-[#C9A84C]/60 to-transparent transition-opacity duration-500
+                       ${featured ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
     </div>
   );
-
-  return cardContent;
 }
 

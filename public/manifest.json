@@ -1,0 +1,8 @@
+{
+  "name": "Wazirent",
+  "short_name": "Wazirent",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F0F0F",
+  "theme_color": "#C9A84C"
+}

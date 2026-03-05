@@ -10,22 +10,24 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export const auth = betterAuth({
   appName: "WaziRent",
 
-  // ── Database ──────────────────────────────────────────────────────────────
+  baseURL: process.env.BETTER_AUTH_URL, 
+
+
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
 
-  // ── Session ───────────────────────────────────────────────────────────────
+
   session: {
-    expiresIn: 60 * 60 * 24 * 30, // 30 days
-    updateAge: 60 * 60 * 24, // refresh if older than 1 day
+    expiresIn: 60 * 60 * 24 * 30, 
+    updateAge: 60 * 60 * 24, 
     cookieCache: {
       enabled: true,
-      maxAge: 60 * 5, // cache for 5 minutes to reduce DB hits
+      maxAge: 60 * 5, 
     },
   },
 
-  // ── Custom user fields ────────────────────────────────────────────────────
+
   user: {
     additionalFields: {
       role: {
@@ -42,7 +44,7 @@ export const auth = betterAuth({
     },
   },
 
-  // ── Email + password ──────────────────────────────────────────────────────
+  
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
@@ -59,7 +61,7 @@ export const auth = betterAuth({
     },
   },
 
-  // ── Email verification ────────────────────────────────────────────────────
+
   emailVerification: {
     sendOnSignUp: false,
     autoSignInAfterVerification: true,
@@ -73,7 +75,7 @@ export const auth = betterAuth({
     },
   },
 
-  // ── Social providers ──────────────────────────────────────────────────────
+  
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -85,14 +87,14 @@ export const auth = betterAuth({
         image: profile.picture,
         role: "USER",
       }),
-    },
+    }, 
     apple: {
       clientId: process.env.APPLE_CLIENT_ID!,
       clientSecret: process.env.APPLE_CLIENT_SECRET!,
     },
   },
 
-  // ── Account linking ───────────────────────────────────────────────────────
+  
   account: {
     accountLinking: {
       enabled: true,
@@ -100,10 +102,10 @@ export const auth = betterAuth({
     },
   },
 
-  // ── Trusted origins ───────────────────────────────────────────────────────
+  
   trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"],
 
-  // ── Next.js cookie plugin ─────────────────────────────────────────────────
+  
   plugins: [nextCookies()],
 });
 

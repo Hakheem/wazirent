@@ -10,8 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Merriweather } from "next/font/google";
 
 // ─── Font Configuration ───────────────────────────────────────────────────────
-const playfair = Merriweather({
-  subsets: ["latin"],
+const playfair = Merriweather({ 
+  subsets: ["latin"], 
   weight: ["400", "500", "600", "700"],
   variable: "--font-playfair",
   display: "swap",

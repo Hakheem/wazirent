@@ -12,9 +12,9 @@ export const authClient = createAuthClient({
 export const {
   signIn,
   signUp,
-  signOut,
+  signOut, 
   useSession,
-  getSession,
+  getSession, 
   resetPassword,
   requestPasswordReset, 
 } = authClient;

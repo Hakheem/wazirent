@@ -31,6 +31,9 @@ export type ActionResult =
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
+/** * CRITICAL: In Next.js 15, fields passed to 'use client' components 
+ * must be primitives (strings, numbers, booleans). 
+ */
 export type ListingWithAgent = {
   id:            string;
   slug:          string;
@@ -48,8 +51,8 @@ export type ListingWithAgent = {
   baths:         number | null;
   sizeSqm:       number | null;
   amenities:     string[];
-  featuredUntil: Date | null;
-  createdAt:     Date;
+  featuredUntil: string | null; // Changed from Date to string for serialization
+  createdAt:     string;        // Changed from Date to string for serialization
   agent: {
     id:           string;
     name:         string | null;
@@ -71,17 +74,24 @@ export type ListingFilters = {
   maxPrice?:  number;
   beds?:      number;
   baths?:     number;
-  amenities?: string[];   // multi-value: matches listings containing ALL selected amenities
+  amenities?: string[];
   sort?:      "latest" | "price_asc" | "price_desc";
   page?:      number;
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Serialize Prisma Decimal → plain number before crossing server→client boundary */
+/** * CRITICAL SERIALIZATION: Converts Prisma Decimal → number 
+ * and Prisma Date → ISO string to prevent boundary crashes.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function serializeListing(l: any): ListingWithAgent {
-  return { ...l, price: Number(l.price) };
+  return { 
+    ...l, 
+    price: Number(l.price),
+    createdAt: l.createdAt instanceof Date ? l.createdAt.toISOString() : l.createdAt,
+    featuredUntil: l.featuredUntil instanceof Date ? l.featuredUntil.toISOString() : l.featuredUntil,
+  };
 }
 
 function slugify(text: string) {
@@ -118,66 +128,85 @@ const AGENT_SELECT = {
 
 const PAGE_SIZE = 16;
 
-// ─── Read actions ─────────────────────────────────────────────────────────────
 
 export async function getActiveListings(filters: ListingFilters = {}) {
-  const {
-    q, type, county, minPrice, maxPrice,
-    beds, baths, amenities,
-    sort = "latest", page = 1,
-  } = filters;
+  try {
+    const {
+      q, type, county, minPrice, maxPrice,
+      beds, baths, amenities,
+      sort = "latest", page = 1,
+    } = filters;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const where: Record<string, any> = { status: "ACTIVE" };
+    console.log("🔍 Filters received:", { 
+      q, type, county, minPrice, maxPrice, beds, baths, amenities, sort, page 
+    });
 
-  if (q && q.length >= 3) {
-    where.OR = [
-      { title:       { contains: q, mode: "insensitive" } },
-      { city:        { contains: q, mode: "insensitive" } },
-      { county:      { contains: q, mode: "insensitive" } },
-      { description: { contains: q, mode: "insensitive" } },
-      { address:     { contains: q, mode: "insensitive" } },
-    ];
-  }
-  if (type)   where.type   = type;
-  if (county) where.county = county;
-  if (minPrice || maxPrice) {
-    where.price = {
-      ...(minPrice ? { gte: minPrice } : {}),
-      ...(maxPrice ? { lte: maxPrice } : {}),
-    };
-  }
-  if (beds  && beds  > 0) where.beds  = { gte: beds  };
-  if (baths && baths > 0) where.baths = { gte: baths };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const where: Record<string, any> = { status: "ACTIVE" };
 
-  // hasEvery: listing must contain ALL selected amenities
-  if (amenities && amenities.length > 0) {
-    where.amenities = { hasEvery: amenities };
-  }
+    if (q && q.length >= 3) {
+      where.OR = [
+        { title:       { contains: q, mode: "insensitive" } },
+        { city:        { contains: q, mode: "insensitive" } },
+        { county:      { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { address:     { contains: q, mode: "insensitive" } },
+      ];
+    }
+    if (type)   where.type   = type;
+    if (county) where.county = county;
+    if (minPrice || maxPrice) {
+      where.price = {
+        ...(minPrice ? { gte: minPrice } : {}),
+        ...(maxPrice ? { lte: maxPrice } : {}),
+      };
+    }
+    if (beds  && beds  > 0) where.beds  = { gte: beds  };
+    if (baths && baths > 0) where.baths = { gte: baths };
 
-  const orderBy =
-    sort === "price_asc"  ? { price: "asc"  as const } :
-    sort === "price_desc" ? { price: "desc" as const } :
-    { createdAt: "desc" as const };
+    if (amenities && amenities.length > 0) {
+      where.amenities = { hasEvery: amenities };
+    }
 
-  const [raw, total] = await Promise.all([
-    prisma.listing.findMany({
+    console.log("📦 Prisma where clause:", JSON.stringify(where, null, 2));
+
+    const orderBy =
+      sort === "price_asc"  ? { price: "asc"  as const } :
+      sort === "price_desc" ? { price: "desc" as const } :
+      { createdAt: "desc" as const };
+
+    // Run queries separately instead of Promise.all to isolate errors
+    const raw = await prisma.listing.findMany({
       where,
       orderBy,
-      take:    PAGE_SIZE,
-      skip:    (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
       include: { agent: { select: AGENT_SELECT } },
-    }),
-    prisma.listing.count({ where }),
-  ]);
+    });
 
-  return {
-    listings: raw.map(serializeListing),
-    total,
-    pages:    Math.ceil(total / PAGE_SIZE) || 1,
-    page,
-  };
+    const total = await prisma.listing.count({ where });
+
+    console.log(`✅ Found ${total} listings, returning ${raw.length}`);
+
+    return {
+      listings: raw.map(serializeListing),
+      total,
+      pages: Math.ceil(total / PAGE_SIZE) || 1,
+      page,
+    };
+  } catch (error) {
+    console.error("Error in getActiveListings:", error);
+    // Return empty result on error instead of crashing
+    return {
+      listings: [],
+      total: 0,
+      pages: 1,
+      page: 1,
+    };
+  }
 }
+
+
 
 export async function getFeaturedListings(): Promise<ListingWithAgent[]> {
   const raw = await prisma.listing.findMany({
@@ -204,8 +233,6 @@ export async function getListingBySlug(slug: string) {
   if (!raw || raw.status !== "ACTIVE") return null;
   return serializeListing(raw);
 }
-
-// ─── Write actions ────────────────────────────────────────────────────────────
 
 export async function createListing(data: CreateListingPayload): Promise<ActionResult> {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -350,12 +377,17 @@ export async function getDashboardStats() {
       select: { plan: true, status: true, trialEndsAt: true },
     }),
   ]);
+
   return {
     totalListings:  listingStats.reduce((s, g) => s + g._count._all, 0),
     activeListings: listingStats.find((g) => g.status === "ACTIVE")?._count._all  ?? 0,
     pendingCount:   listingStats.find((g) => g.status === "PENDING")?._count._all ?? 0,
     leadCount,
-    subscription,
+    // Robust serialization for subscription dates as well
+    subscription: subscription ? {
+      ...subscription,
+      trialEndsAt: subscription.trialEndsAt?.toISOString() || null
+    } : null,
     trialDaysLeft: subscription?.trialEndsAt
       ? Math.max(0, Math.ceil((subscription.trialEndsAt.getTime() - Date.now()) / 86_400_000))
       : null,

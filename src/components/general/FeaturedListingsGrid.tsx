@@ -55,7 +55,7 @@ export default function FeaturedListingsGrid({ listings }: FeaturedListingsGridP
             </div>
             <h2
               id="featured-listings-heading"
-              className="font-serif font-light text-[#F0EDE6] leading-[1.08] max-w-2xl text-3xl md:text-3xl uppercase"
+              className="font-serif font-light text-[#F0EDE6] leading-[1.08] max-w-2xl text-3xl md:text-4xl uppercase"
             >
               Homes that resonate with your personal{" "}
               <em className="text-gold-shimmer not-italic">style and needs</em>

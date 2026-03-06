@@ -12,14 +12,11 @@ interface ImageGalleryProps {
 export default function ImageGallery({ images, title }: ImageGalleryProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIdx,  setLightboxIdx]  = useState(0);
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
   // Always have something to show
   const safeImages = images && images.length > 0 ? images : [];
   const hasImages  = safeImages.length > 0;
-  const mainImage  = safeImages[0];
-  // Up to 4 thumbnails stacked in the right column
-  const thumbs     = safeImages.slice(1, 5);
-  const remaining  = Math.max(0, safeImages.length - 5);
 
   function openLightbox(idx: number) { setLightboxIdx(idx); setLightboxOpen(true); }
   function closeLightbox()            { setLightboxOpen(false); }
@@ -52,16 +49,16 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
   return (
     <>
       {/* ── Gallery grid ─────────────────────────────────────────────────────── */}
-      {/* 4 cols: main spans 3, thumbs take 1 */}
-      <div className="grid grid-cols-4 gap-2 rounded-[10px] overflow-hidden"
-           style={{ height: "clamp(300px, 50vw, 520px)" }}>
-
-        {/* Main image — 3 cols */}
-        <div className="col-span-4 md:col-span-3 relative overflow-hidden cursor-pointer group bg-[#141414]"
-             onClick={() => openLightbox(0)}>
+      {/* Main image with thumbnails below */}
+      <div className="space-y-3">
+        {/* Main image */}
+        <div 
+          className="relative w-full aspect-[16/9] rounded-[10px] overflow-hidden cursor-pointer group bg-[#141414]"
+          onClick={() => openLightbox(selectedIndex)}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={mainImage}
+            src={safeImages[selectedIndex]}
             alt={title}
             className="w-full h-full object-cover transition-transform duration-500
                        group-hover:scale-[1.02]"
@@ -69,6 +66,14 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
           {/* Dark gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent
                           pointer-events-none" />
+          
+          {/* Image counter */}
+          <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-sm px-2.5 py-1.5 rounded-[4px]">
+            <span className="font-sans text-[11px] text-white">
+              {selectedIndex + 1} / {safeImages.length}
+            </span>
+          </div>
+
           {/* "View all" hint */}
           <div className="absolute bottom-3 left-3 flex items-center gap-1.5
                           bg-black/50 backdrop-blur-sm px-2.5 py-1.5 rounded-[4px]
@@ -80,31 +85,28 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
           </div>
         </div>
 
-        {/* Thumbnail column — 1 col, only on md+ */}
-        <div className="col-span-1 hidden md:flex flex-col gap-2 bg-[#0F0F0F]">
-          {thumbs.map((src, i) => (
-            <div key={i}
-                 className="relative flex-1 overflow-hidden cursor-pointer group bg-[#141414]"
-                 onClick={() => openLightbox(i + 1)}>
+        {/* Thumbnail grid - below main image */}
+        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
+          {safeImages.map((src, idx) => (
+            <button
+              key={idx}
+              onClick={() => setSelectedIndex(idx)}
+              className={`relative aspect-[4/3] rounded-[6px] overflow-hidden bg-[#141414] 
+                         border-2 transition-all duration-200 cursor-pointer
+                ${idx === selectedIndex 
+                  ? 'border-[#C9A84C] ring-2 ring-[#C9A84C]/20 scale-[1.02]' 
+                  : 'border-white/[0.06] hover:border-white/20'}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
-                alt={`${title} photo ${i + 2}`}
-                className="w-full h-full object-cover transition-transform duration-500
-                           group-hover:scale-[1.05]"
+                alt={`${title} - thumbnail ${idx + 1}`}
+                className="w-full h-full object-cover"
               />
-              {/* "+N more" overlay on the last visible thumb */}
-              {i === thumbs.length - 1 && remaining > 0 && (
-                <div className="absolute inset-0 bg-black/65 flex items-center justify-center">
-                  <span className="font-serif text-[22px] font-light text-white">+{remaining}</span>
-                </div>
+              {idx === selectedIndex && (
+                <div className="absolute inset-0 bg-[#C9A84C]/10" />
               )}
-            </div>
-          ))}
-
-          {/* Fill remaining slots if fewer than 4 thumbs */}
-          {Array.from({ length: Math.max(0, 4 - thumbs.length) }).map((_, i) => (
-            <div key={`empty-${i}`} className="flex-1 bg-[#141414]" />
+            </button>
           ))}
         </div>
       </div>

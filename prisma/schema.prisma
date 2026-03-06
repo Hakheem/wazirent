@@ -33,7 +33,7 @@ enum LeadStatus {
   CLOSED
   LOST
 }
-
+ 
 enum SubscriptionPlan {
   FREE // 21-day trial, max 5 listings
   STARTER // KES 3,600/mo, 40 listings

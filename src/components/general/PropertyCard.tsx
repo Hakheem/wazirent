@@ -27,6 +27,8 @@ function getInitials(name: string | null | undefined): string {
   return name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
 }
 
+/** * Correctly parses either a Date object or an ISO string.
+ */
 function isFeaturedActive(featuredUntil: Date | string | null | undefined): boolean {
   if (!featuredUntil) return false;
   return new Date(featuredUntil) > new Date();
@@ -49,31 +51,39 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
   const location    = `${listing.city}, ${listing.county}`;
   const price       = Number(listing.price);
 
+  // Converts the serialized createdAt string back into a Date for calculation
   const daysAgo = Math.floor(
     (Date.now() - new Date(listing.createdAt).getTime()) / 86_400_000
   );
-  const isNew = daysAgo <= 3 && !featured; // never show "New" on featured cards
+  const isNew = daysAgo <= 3 && !featured;
+
+  // Get badge color based on property type
+  const getTypeBadgeColors = (type: string) => {
+    const colors: Record<string, string> = {
+      FOR_SALE: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+      FOR_RENT: "bg-green-500/20 text-green-400 border-green-500/30",
+      AIRBNB: "bg-purple-500/20 text-purple-400 border-purple-500/30",
+      SHORT_LET: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+      LEASE: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
+      LAND_FOR_SALE: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+      COMMERCIAL: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+    };
+    return colors[type] || "bg-white/10 text-white/70 border-white/20";
+  };
 
   return (
     <div
-      className={`group relative flex flex-col bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A]
-                  rounded-md overflow-hidden transition-all duration-500
-                  hover:shadow-[0_15px_20px_-12px_rgba(201,168,76,0.3)]
+      className={`group relative flex flex-col rounded-md overflow-hidden transition-all duration-500
                   ${featured
-                    // ── Featured: gold border, always visible, brightens on hover ──
-                    ? "border-2 border-[#C9A84C]/60 hover:border-[#C9A84C] shadow-[0_0_20px_-8px_rgba(201,168,76,0.25)]"
-                    // ── Regular: subtle white border ──
-                    : "border border-white/5 hover:border-[#C9A84C]/30"
+                    ? "bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A] border-2 border-[#C9A84C] shadow-[0_0_30px_-8px_rgba(201,168,76,0.3)]"
+                    : "bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A] border border-white/5 hover:border-[#C9A84C]/40 hover:shadow-[0_15px_20px_-12px_rgba(201,168,76,0.2)]"
                   }`}
     >
-      {/* Top gold accent line — always on featured, hover-only on regular */}
-      <div
-        className={`absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent
-                    via-[#C9A84C]/60 to-transparent z-10 transition-opacity duration-500
-                    ${featured ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
-      />
+      {/* Featured top glow */}
+      {featured && (
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#C9A84C] to-transparent z-10" />
+      )}
 
-      {/* ── Image ─────────────────────────────────────────────────────────── */}
       <div className="relative overflow-hidden">
         <AspectRatio ratio={4 / 3}>
           {!imageLoaded && (
@@ -93,46 +103,36 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
                           opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         </AspectRatio>
 
-        {/* ── Badges — top left ─────────────────────────────────────────── */}
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
-
-          {/* Listing type — same gold pill for both featured and regular */}
-          <span className="bg-[#C9A84C]/90 backdrop-blur-md text-[#0F0F0F] font-sans text-[9px]
-                           font-bold uppercase tracking-[0.15em] px-3 py-1.5 rounded-md shadow-xl">
+          <span className={`backdrop-blur-md bg-gray-50 text-white font-sans text-[9px]
+                           font-bold uppercase tracking-[0.15em] px-3 py-1.5 rounded-sm shadow-xl
+                           ${getTypeBadgeColors(listing.type)}`}>
             {typeLabel}
           </span>
-
-          {/* "New" badge — only on non-featured recent listings */}
           {isNew && (
-            <span className="bg-[#4CAF7C]/90 backdrop-blur-md text-white font-sans text-[9px]
-                             font-bold uppercase tracking-[0.12em] px-2.5 py-1.5 rounded-md shadow-xl">
+            <span className="bg-[#4CAF7C] backdrop-blur-md text-white font-sans text-[9px]
+                             font-bold uppercase tracking-[0.12em] px-2.5 py-1.5 rounded-sm shadow-xl">
               New
             </span>
           )}
-
-          {/* Featured badge — replaces "New" on featured cards, top-left after type pill */}
           {featured && (
-            <span className="flex items-center gap-1 bg-[#C9A84C]/90 backdrop-blur-md text-[#0F0F0F]
+            <span className="flex items-center gap-1 bg-[#C9A84C] text-[#0F0F0F]
                              font-sans text-[9px] font-bold uppercase tracking-[0.12em]
-                             px-2.5 py-1.5 rounded-md shadow-xl">
-              {/* Bright filled gold star — stands out from the badge bg */}
-              <Star size={9} className="fill-[#7A5A00] text-[#7A5A00]" strokeWidth={0} />
+                             px-2.5 py-1.5 rounded-sm shadow-xl">
+              <Star  className="fill-[#C9A84C] h-full " strokeWidth={0} />
               Featured
             </span>
           )}
         </div>
 
-        {/* ── Wishlist button — always top right, alone ─────────────────── */}
         <div className="absolute top-3 right-3 z-10">
           <WishlistButton id={listing.id} />
         </div>
       </div>
 
-      {/* ── Content ───────────────────────────────────────────────────────── */}
       <Link href={`/properties/${listing.slug}`} className="block no-underline flex-1">
         <div className="p-5 space-y-4">
           <div>
-            {/* Price — Merriweather, same for featured and regular */}
             <div className="flex items-baseline gap-1.5 mb-1.5">
               <span className={`${merriweather.className} text-xl font-bold text-[#C9A84C] leading-none`}>
                 {formatPrice(price)}
@@ -144,13 +144,11 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
               )}
             </div>
 
-            {/* Title */}
             <h3 className="font-sans text-[15px] font-semibold text-[#F0EDE6]
                            group-hover:text-[#E2C47A] transition-colors line-clamp-1 tracking-tight">
               {listing.title}
             </h3>
 
-            {/* Location */}
             <div className="flex items-center gap-1.5 mt-2">
               <MapPin size={12} className="text-[#5A5750] shrink-0" />
               <span className="font-sans text-xs font-light text-[#8A8680] line-clamp-1">
@@ -159,7 +157,6 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
             </div>
           </div>
 
-          {/* Features row */}
           {(listing.beds !== null || listing.baths !== null || listing.sizeSqm !== null) && (
             <>
               <div className="h-px bg-white/5 w-full" />
@@ -188,9 +185,9 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
         </div>
       </Link>
 
-      {/* ── Agent footer — same for both ──────────────────────────────────── */}
-      <div className="px-5 py-3.5 bg-gradient-to-r from-black/20 to-transparent
-                      border-t border-white/5 flex items-center justify-between group/footer">
+      <div className={`px-5 py-3.5 bg-gradient-to-r from-black/20 to-transparent
+                      border-t border-white/5 flex items-center justify-between group/footer
+                      ${featured ? 'bg-[#C9A84C]/5' : ''}`}>
         <div className="flex items-center gap-2.5">
           <div className="relative">
             <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#C9A84C]/20 to-[#C9A84C]/5
@@ -218,17 +215,17 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
 
         <Link
           href={`/properties/${listing.slug}`}
-          className="flex items-center gap-1 text-[#C9A84C]/70 hover:text-[#C9A84C]
-                     transition-colors no-underline"
+          className="flex items-center gap-1 text-[#C9A84C] hover:text-[#E2C47A]
+                     transition-colors no-underline text-[10px] font-bold uppercase tracking-tight"
         >
-          <span className="text-[10px] font-bold uppercase tracking-tight">View</span>
+          View
         </Link>
       </div>
 
-      {/* Bottom gold accent line */}
-      <div className={`absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent
-                       via-[#C9A84C]/60 to-transparent transition-opacity duration-500
-                       ${featured ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
+      {/* Featured bottom glow */}
+      {featured && (
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#C9A84C] to-transparent" />
+      )}
     </div>
   );
 }

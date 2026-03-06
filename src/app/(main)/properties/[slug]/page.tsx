@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-// ✅ FIX 1: removed "import dynamic from 'next/dynamic'" — not needed
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { getListingBySlug } from "@/actions/listing";
@@ -10,9 +9,6 @@ import ImageGallery from "../_components/ImageGallery";
 import LeadButton from "../_components/LeadButton";
 import WishlistButton from "../_components/WishlistButton";
 import { LISTING_TYPE_LABELS } from "@/lib/listings";
-// ✅ FIX 2: removed "import type MapViewType" + dynamic() block.
-//    MapView is already "use client" — browser APIs are in useEffect, not
-//    at module level, so a plain import works and SSR is safe.
 import MapView from "../_components/MapView";
 import {
   ArrowLeft, BedDouble, Bath, Maximize2, MapPin,
@@ -23,7 +19,6 @@ function formatPrice(price: number): string {
   return `KES ${Number(price).toLocaleString("en-KE")}`;
 }
 
-// ✅ FIX 3: params is Promise<...> in Next.js 15 — must be awaited
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const listing  = await getListingBySlug(slug);
@@ -82,8 +77,22 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
 
-        {/* Gallery */}
-        <ImageGallery images={listing.images} title={listing.title} />
+        {/* Gallery with price overlay */}
+        <div className="relative">
+          <ImageGallery images={listing.images} title={listing.title} />
+          
+          {/* Price overlay - positioned absolutely over the gallery */}
+          <div className="absolute bottom-6 right-6 z-10 lg:hidden">
+            <div className="bg-[#141414] border border-white/[0.07] rounded-[8px] p-4 shadow-2xl">
+              <p className="font-sans text-[10px] uppercase tracking-[0.08em] text-[#5A5750] mb-0.5">
+                Asking price
+              </p>
+              <p className="font-serif text-[28px] font-light text-[#C9A84C] leading-none">
+                {formatPrice(listing.price)}
+              </p>
+            </div>
+          </div>
+        </div>
 
         {/* Content grid */}
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -99,10 +108,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
                   {typeLabel}
                 </span>
                 {isFeatured && (
-                  <span className="flex items-center gap-1 font-sans text-[11px] font-bold uppercase
-                                   tracking-[0.1em] px-3 py-1 rounded-md text-[#0F0F0F] bg-[#C9A84C]">
-                    <Star size={10} strokeWidth={2.5} className="fill-[#0F0F0F]" />
-                    Featured
+                  <span className="flex items-center gap-1.5 font-sans text-[12px] font-black uppercase
+                                   tracking-[0.08em] px-4 py-1.5 rounded-md text-[#0F0F0F] 
+                                   bg-gradient-to-r from-[#C9A84C] to-[#E5C76E] shadow-[0_0_15px_rgba(201,168,76,0.3)]">
+                    <Star size={12} strokeWidth={2.5} className="fill-[#0F0F0F]" />
+                    FEATURED
                   </span>
                 )}
               </div>
@@ -205,8 +215,8 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
           {/* ── Right: sticky sidebar ──────────────────────────────────────── */}
           <div className="flex flex-col gap-5 lg:sticky lg:top-8 h-fit">
 
-            {/* Price + CTA */}
-            <div className="bg-[#141414] border border-white/[0.07] rounded-[8px] p-6">
+            {/* Price + CTA - Hidden on mobile since it's now overlaid on gallery */}
+            <div className="hidden lg:block bg-[#141414] border border-white/[0.07] rounded-[8px] p-6">
               <p className="font-sans text-[11px] uppercase tracking-[0.08em] text-[#5A5750] mb-1">
                 Asking price
               </p>
@@ -226,6 +236,24 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
                 userRole={role}
               />
 
+              <p className="font-sans text-[11px] text-[#3A3A3A] text-center mt-3">
+                No fees. Enquiry is free and confidential.
+              </p>
+            </div>
+
+            {/* Mobile CTA - Shows only on mobile, below gallery */}
+            <div className="lg:hidden bg-[#141414] border border-white/[0.07] rounded-[8px] p-6">
+              {listing.priceNote && (
+                <p className="font-sans text-[12px] text-[#5A5750] mb-4">{listing.priceNote}</p>
+              )}
+              <LeadButton
+                listingId={listing.id}
+                listingSlug={listing.slug}
+                agentFirstName={agentFirstName}
+                isLoggedIn={isLoggedIn}
+                initialHasLead={alreadyHasLead}
+                userRole={role}
+              />
               <p className="font-sans text-[11px] text-[#3A3A3A] text-center mt-3">
                 No fees. Enquiry is free and confidential.
               </p>
@@ -316,4 +344,5 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
     </div>
   );
 }
+
 

@@ -385,7 +385,7 @@ export default function Navbar() {
                         >
                           <Button variant="outline" asChild
                             className="w-full h-12 font-sans text-[14px] font-normal tracking-[0.04em]
-                                       text-[#8A8680] bg-transparent border border-white/[0.12] cursor-pointer">
+                                       text-[#8A8680] bg-transparent border border-white/[0.15] cursor-pointer">
                             <Link href="/sign-in">Sign In</Link>
                           </Button>
                           <Button asChild
@@ -398,7 +398,7 @@ export default function Navbar() {
 
                     </motion.div>
                   </SheetContent>
-                )}
+                )} 
               </AnimatePresence>
             </Sheet>
           )}

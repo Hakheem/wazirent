@@ -55,14 +55,13 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
     q, type, county, minPrice, maxPrice, beds, baths, sort, page, amenities,
   });
 
-  // Just pass the counties array - no random counts needed
   const counties = KENYAN_COUNTIES;
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F]">
+    <div className="min-h-screen ">
 
       {/*  Header */}
-      <div className="bg-gradient-to-b from-[#0C0C0C] to-[#0A0A0A] border-b border-white/[0.06] pt-20 pb-12">
+      <div className=" border-b border-white/[0.06] pt-16 lg:pt-[6rem] pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
@@ -104,9 +103,9 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
               </div> */}
               <div className="px-4 py-2 bg-[#141414] border border-white/[0.06] rounded-md">
                 <span className="font-sans text-[11px] text-[#8A8680]">New Today </span>
-                {/* <span className="font-sans text-[12px] font-medium text-[#F0EDE6] ml-1">
-                  12
-                </span> */}
+                <span className="font-sans text-[12px] font-medium text-[#F0EDE6] ml-1">
+                  3
+                </span>
               </div>
               <div className="px-4 py-2 bg-[#141414] border border-white/[0.06] rounded-md">
                 <span className="font-sans text-[11px] text-[#8A8680]">Featured Listings </span>
@@ -131,7 +130,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
           {/* Main */}
           <div className="flex-1 min-w-0">
 
-            {/* Search + Type + Sort bar - only this row */}
+            {/* Search + Type + Sort bar  */}
             <Suspense fallback={null}>
               <PropertiesClient total={total} />
             </Suspense>

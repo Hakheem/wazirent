@@ -86,7 +86,7 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
   return (
     <section
       aria-label="Property search"
-      className="relative grid grid-cols-1 lg:grid-cols-2 lg:min-h-screen w-full overflow-hidden bg-[#0F0F0F]"
+      className="relative grid grid-cols-1 lg:grid-cols-2 lg:min-h-screen w-full max-w-7xl overflow-hidden bg-[#0F0F0F]"
     >
       
       {backgroundImageSrc && (

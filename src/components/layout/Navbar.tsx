@@ -97,10 +97,10 @@ export default function Navbar() {
       initial="hidden"
       animate="visible"
       role="banner"
-      className="fixed top-0 left-0 right-0 z-[1000] h-[72px] padded bg-[rgba(15,15,15,0.88)] backdrop-blur-xl border-b transition-colors duration-400"
+      className="fixed top-0 left-0 right-0 z-[1000] h-[72px]  bg-[rgba(15,15,15,0.88)] backdrop-blur-xl border-b transition-colors duration-400"
       style={{ borderBottomColor: scrolled ? "rgba(201,168,76,0.18)" : "rgba(240,237,230,0.07)" }}
     >
-      <div className="grid grid-cols-[auto_1fr_auto] items-center h-full w-full">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center padded h-full w-full">
 
         {/* Logo */}
         <Link href="/" aria-label="WaziRent — Home" className="flex items-center h-full no-underline cursor-pointer justify-self-start">

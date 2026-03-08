@@ -121,8 +121,8 @@ export function DesktopSidebar({ counties }: { counties: string[] }) {
   const currentBaths    = searchParams.get("baths")    || "";
   const selectedAmenities = searchParams.getAll("amenity") || [];
 
-  const BED_OPTIONS  = ["", "1", "2", "3", "4", "5"].map(v => ({ value: v, label: v ? `${v}+` : "Any" }));
-  const BATH_OPTIONS = ["", "1", "2", "3", "4"].map(v => ({ value: v, label: v ? `${v}+` : "Any" }));
+  const BED_OPTIONS  = ["", "1", "2", "3", "4", "5"].map(v => ({ value: v, label: v ? `${v}` : "Any" }));
+  const BATH_OPTIONS = ["", "1", "2", "3", "4"].map(v => ({ value: v, label: v ? `${v}` : "Any" }));
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {

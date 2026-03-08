@@ -76,7 +76,7 @@ export default function LeadButton({
           key="sent"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-center gap-2.5 w-full h-14 rounded-[6px] font-sans text-[13px] font-semibold"
+          className="flex items-center justify-center gap-2.5 w-full h-12 rounded-md font-sans text-[13px] font-semibold"
           style={{
             backgroundColor: "rgba(76,175,124,0.08)",
             border:          "1px solid rgba(76,175,124,0.25)",
@@ -94,7 +94,7 @@ export default function LeadButton({
           disabled={loading}
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.98 }}
-          className="flex items-center justify-center gap-2.5 w-full h-14 rounded-[6px]
+          className="flex items-center justify-center gap-2.5 w-full h-12 rounded-md
                      font-sans text-[13px] font-semibold cursor-pointer
                      bg-[#C9A84C] text-[#0F0F0F]
                      hover:bg-[#E2C47A] transition-all duration-200
@@ -102,10 +102,10 @@ export default function LeadButton({
                      border-none"
         >
           {loading
-            ? <Loader2 size={18} className="animate-spin" />
+            ? <Loader2 size={15} className="animate-spin" />
             : (
               <>
-                <MessageCircle size={18} strokeWidth={2} />
+                <MessageCircle size={15} strokeWidth={2} />
                 {isLoggedIn ? "I want this one" : "Sign in to enquire"}
               </>
             )

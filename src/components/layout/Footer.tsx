@@ -12,12 +12,12 @@ const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const FOOTER_LINKS: Record<string, { label: string; href: string; badge?: string }[]> = {
   Properties: [
-    { label: "Houses for Sale",   href: "/properties?category=sale" },
-    { label: "Houses for Rent",   href: "/properties?category=rent" },
-    { label: "Apartments",        href: "/properties?type=apartment" },
-    { label: "Land & Plots",      href: "/properties?category=land" },
-    { label: "Commercial Spaces", href: "/properties?type=commercial" },
-    { label: "Lease Listings",    href: "/properties?category=lease" },
+    { label: "Houses for Sale",   href: "/properties?type=FOR_SALE" },
+    { label: "Houses for Rent",   href: "/properties?type=FOR_RENT" },
+    { label: "Short Lets",        href: "/properties?type=SHORT_LET" },
+    { label: "Land & Plots",      href: "/properties?type=LAND_FOR_SALE" },
+    { label: "Commercial Spaces", href: "/properties?type=COMMERCIAL" },
+    { label: "Lease Listings",    href: "/properties?type=LEASE" },
   ],
   Company: [
     { label: "About WaziRent", href: "/about" },
@@ -58,21 +58,21 @@ const containerVariants: Variants = {
 };
 
 const colVariants: Variants = {
-  hidden:  { opacity: 0, y: 24 },
+  hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } },
 };
 
 const bottomVariants: Variants = {
-  hidden:  { opacity: 0, y: 12 },
+  hidden: { opacity: 0, y: 12 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, delay: 0.3, ease: "easeOut" as const } },
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function Footer() {
-  const ref    = useRef(null);
+  const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
-  const year   = new Date().getFullYear();
+  const year = new Date().getFullYear();
 
   return (
     <footer
@@ -96,9 +96,8 @@ export default function Footer() {
           }),
         }}
       />
- 
-      <div className="max-w-[1400px] mx-auto px-6 pt-18 pb-9 md:px-12 lg:px-20">
 
+      <div className="max-w-[1400px] mx-auto px-6 pt-18 pb-9 md:px-12 lg:px-20">
         {/* ── Top grid ── */}
         <motion.div
           variants={containerVariants}
@@ -127,9 +126,11 @@ export default function Footer() {
             <address className="not-italic flex flex-col gap-1.5 mb-6">
               {[
                 { href: "mailto:hello@wazirent.com", label: "hello@wazirent.com" },
-                { href: "tel:+254700000000",         label: "+254 700 000 000"   },
+                { href: "tel:+254700000000", label: "+254 700 000 000" },
               ].map(({ href, label }) => (
-                <a key={href} href={href}
+                <a
+                  key={href}
+                  href={href}
                   className="font-sans text-[13px] text-[#5A5750] no-underline
                              hover:text-[#C9A84C] transition-colors duration-200"
                 >
@@ -166,16 +167,19 @@ export default function Footer() {
               <ul className="flex flex-col gap-3 list-none m-0 p-0">
                 {links.map(({ label, href, badge }) => (
                   <li key={label}>
-                    <Link href={href}
+                    <Link
+                      href={href}
                       className="inline-flex items-center gap-2 font-sans text-[14px] font-light
                                  text-[#5A5750] no-underline transition-colors duration-200
                                  hover:text-[#F0EDE6]"
                     >
                       {label}
                       {badge && (
-                        <span className="font-sans text-[9px] font-semibold tracking-[0.08em] uppercase
+                        <span
+                          className="font-sans text-[9px] font-semibold tracking-[0.08em] uppercase
                                          bg-[rgba(201,168,76,0.1)] text-[#C9A84C] px-1.5 py-[2px]
-                                         rounded-[2px] border border-[rgba(201,168,76,0.22)]">
+                                         rounded-[2px] border border-[rgba(201,168,76,0.22)]"
+                        >
                           {badge}
                         </span>
                       )}
@@ -199,8 +203,10 @@ export default function Footer() {
         >
           <p className="font-sans text-[13px] font-light text-[#5A5750]">
             &copy; {year}{" "}
-            <Link href="/" className="text-[#C9A84C] no-underline">WaziRent</Link>.
-            {" "}All rights reserved.
+            <Link href="/" className="text-[#C9A84C] no-underline">
+              WaziRent
+            </Link>
+            . All rights reserved.
           </p>
 
           <div className="flex items-center gap-2 font-sans text-[13px] text-[#5A5750]">
@@ -212,7 +218,8 @@ export default function Footer() {
             <ul className="flex gap-6 list-none m-0 p-0">
               {LEGAL.map(({ label, href }) => (
                 <li key={label}>
-                  <Link href={href}
+                  <Link
+                    href={href}
                     className="font-sans text-[13px] font-light text-[#5A5750] no-underline
                                hover:text-[#F0EDE6] transition-colors duration-200"
                   >

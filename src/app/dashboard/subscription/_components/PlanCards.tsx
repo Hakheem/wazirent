@@ -75,8 +75,8 @@ export function PlanCards({ defaultPlan, email, userId }: Props) {
   return (
     <div className="space-y-6">
       <div className="text-center sm:text-left">
-        <h2 className="text-xl font-serif text-[#F0EDE6]">Choose your plan</h2>
-        <p className="text-sm text-[#8A8680] mt-1">
+        <h2 className="text-xl font-serif" style={{ color: "#F0EDE6" }}>Choose your plan</h2>
+        <p className="text-sm mt-1" style={{ color: "#8A8680" }}>
           Select a plan and complete secure payment via Paystack
         </p>
       </div>
@@ -127,17 +127,17 @@ export function PlanCards({ defaultPlan, email, userId }: Props) {
               </div>
 
               <div className="mb-2">
-                <span className="font-serif text-xl text-[#F0EDE6]">{plan.name}</span>
-                <span className="text-xs text-[#8A8680] block sm:inline sm:ml-2">
+                <span className="font-serif text-xl" style={{ color: "#F0EDE6" }}>{plan.name}</span>
+                <span className="text-xs block sm:inline sm:ml-2" style={{ color: "#8A8680" }}>
                   {plan.description}
                 </span>
               </div>
 
               <div className="mb-4">
-                <span className="text-3xl font-serif text-[#F0EDE6]">
+                <span className="text-3xl font-serif" style={{ color: "#F0EDE6" }}>
                   KES {plan.price.toLocaleString()}
                 </span>
-                <span className="text-[#8A8680] text-sm ml-2">/month</span>
+                <span className="text-sm ml-2" style={{ color: "#8A8680" }}>/month</span>
               </div>
 
               <ul className="space-y-2.5 flex-1">
@@ -177,10 +177,12 @@ export function PlanCards({ defaultPlan, email, userId }: Props) {
             `Subscribe to ${selectedPlan?.name ?? "Plan"}`
           )}
         </Button>
-        <p className="text-[10px] text-[#5A5750]">
+        <br/>
+        <p className="text-[10px]" style={{ color: "#5A5750" }}>
           Secure payment processed by Paystack. No hidden fees.
         </p>
       </div>
     </div>
   );
 }
+

@@ -13,6 +13,12 @@ import {
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL!;
 
+// Actual plan prices in KES — stored on the payment record for billing history
+const PLAN_PRICES: Record<string, number> = {
+  STARTER: 3600,
+  PRO: 4850,
+};
+
 async function getSession() {
   return auth.api.getSession({ headers: await headers() });
 }
@@ -46,7 +52,8 @@ export async function initializeSubscription({
         reference: data.reference,
         type: "subscription",
         plan: normalised,
-        amount: 0,
+        // Store the actual plan price so billing history shows the correct amount
+        amount: PLAN_PRICES[normalised] ?? 0,
         status: "pending",
       },
     });
@@ -157,4 +164,3 @@ export async function getUserSubscriptionStatus(userId: string) {
 
   return { hasSubscription: true, plan: sub.plan, isActive };
 }
-

@@ -53,7 +53,7 @@ const STATUS_CONFIG: Record<string, {
   ACTIVE: { 
     label: "Active", 
     icon: CheckCircle2, 
-    color: "text-green-500", 
+    color: "text-amber-500", 
     badge: "default",
     bgColor: "bg-green-500/10 border-green-500/20" 
   },
@@ -109,8 +109,8 @@ export function SubscriptionCard({ subscription, userId }: Props) {
     return (
       <Card className="border-white/5 bg-[#141414]">
         <CardHeader>
-          <CardTitle className="text-[#F0EDE6]">No active subscription</CardTitle>
-          <CardDescription className="text-[#8A8680]">
+          <CardTitle style={{ color: "#F0EDE6" }}>No active subscription</CardTitle>
+          <CardDescription style={{ color: "#8A8680" }}>
             Choose a plan below to start listing your properties and access premium features.
           </CardDescription>
         </CardHeader>
@@ -128,7 +128,7 @@ export function SubscriptionCard({ subscription, userId }: Props) {
       <CardHeader className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3 mb-2">
-            <CardTitle className="text-xl font-serif text-[#F0EDE6]">
+            <CardTitle className="text-xl font-serif" style={{ color: "#F0EDE6" }}>
               {PLAN_LABELS[subscription.plan] ?? subscription.plan} Plan
             </CardTitle>
             <Badge 
@@ -144,7 +144,7 @@ export function SubscriptionCard({ subscription, userId }: Props) {
             </Badge>
           </div>
           
-          <CardDescription className="text-[#8A8680] flex items-start gap-1.5">
+          <CardDescription style={{ color: "#8A8680" }} className="flex items-start gap-1.5">
             <Calendar className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {subscription.status === "ACTIVE" &&
@@ -166,17 +166,20 @@ export function SubscriptionCard({ subscription, userId }: Props) {
                 variant="outline" 
                 size="sm" 
                 disabled={loading}
-                className="border-white/10 text-[#8A8680] hover:text-[#F0EDE6] hover:border-[#C9A84C]/30"
+                className="border-white/10 hover:border-[#C9A84C]/30"
+                style={{ color: "#8A8680" }}
+                onMouseEnter={(e) => e.currentTarget.style.color = "#F0EDE6"}
+                onMouseLeave={(e) => e.currentTarget.style.color = "#8A8680"}
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Cancel plan"}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-[#141414] border-white/10 text-[#F0EDE6]">
+            <AlertDialogContent className="bg-[#141414] border-white/10">
               <AlertDialogHeader>
-                <AlertDialogTitle className="text-[#F0EDE6]">Cancel your subscription?</AlertDialogTitle>
-                <AlertDialogDescription className="text-[#8A8680]">
+                <AlertDialogTitle style={{ color: "#F0EDE6" }}>Cancel your subscription?</AlertDialogTitle>
+                <AlertDialogDescription style={{ color: "#8A8680" }}>
                   You'll keep access until{" "}
-                  <span className="text-[#F0EDE6] font-medium">
+                  <span style={{ color: "#F0EDE6" }} className="font-medium">
                     {subscription.currentPeriodEnd
                       ? format(new Date(subscription.currentPeriodEnd), "PPP")
                       : "the end of your billing period"}
@@ -185,12 +188,20 @@ export function SubscriptionCard({ subscription, userId }: Props) {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="bg-transparent border-white/10 text-[#8A8680] hover:bg-white/5 hover:text-[#F0EDE6]">
+                <AlertDialogCancel 
+                  className="bg-transparent border-white/10 hover:bg-white/5"
+                  style={{ color: "#8A8680" }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = "#F0EDE6"}
+                  onMouseLeave={(e) => e.currentTarget.style.color = "#8A8680"}
+                >
                   Keep subscription
                 </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleCancel}
-                  className="bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20 hover:text-red-400"
+                  className="bg-red-500/10 border border-red-500/20 hover:bg-red-500/20"
+                  style={{ color: "#ef4444" }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = "#f87171"}
+                  onMouseLeave={(e) => e.currentTarget.style.color = "#ef4444"}
                 >
                   Yes, cancel
                 </AlertDialogAction>
@@ -203,22 +214,22 @@ export function SubscriptionCard({ subscription, userId }: Props) {
       <CardContent className="border-t border-white/5 pt-6">
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-sm">
           <div>
-            <dt className="text-[#8A8680] text-xs uppercase tracking-wider mb-1">Plan</dt>
-            <dd className="font-medium text-[#F0EDE6] flex items-center gap-2">
+            <dt className="text-xs uppercase tracking-wider mb-1" style={{ color: "#8A8680" }}>Plan</dt>
+            <dd className="font-medium flex items-center gap-2" style={{ color: "#F0EDE6" }}>
               {PLAN_LABELS[subscription.plan] ?? subscription.plan}
             </dd>
           </div>
           <div>
-            <dt className="text-[#8A8680] text-xs uppercase tracking-wider mb-1">Billing</dt>
-            <dd className="font-medium text-[#F0EDE6]">Monthly</dd>
+            <dt className="text-xs uppercase tracking-wider mb-1" style={{ color: "#8A8680" }}>Billing</dt>
+            <dd className="font-medium" style={{ color: "#F0EDE6" }}>Monthly</dd>
           </div>
           {subscription.paystackCustomerId && (
             <div className="col-span-2">
-              <dt className="text-[#8A8680] text-xs uppercase tracking-wider mb-1 flex items-center gap-1">
+              <dt className="text-xs uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "#8A8680" }}>
                 <CreditCard className="w-3 h-3" />
                 Customer ID
               </dt>
-              <dd className="font-mono text-xs text-[#8A8680] truncate">
+              <dd className="font-mono text-xs truncate" style={{ color: "#8A8680" }}>
                 {subscription.paystackCustomerId}
               </dd>
             </div>

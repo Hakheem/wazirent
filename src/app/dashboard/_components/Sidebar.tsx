@@ -57,9 +57,9 @@ export default function Sidebar() {
             transition={{ type: "spring", stiffness: 400, damping: 35 }} />
         )}
         <Icon size={15} strokeWidth={active ? 2 : 1.5} className="shrink-0 transition-colors duration-150"
-          style={{ color: active ? "#C9A84C" : "#5A5750" }} />
+          style={{ color: active ? "#C9A84C" : "#8A8680" }} />
         <span className="font-sans text-[13px] transition-colors duration-150 group-hover:text-[#F0EDE6]"
-          style={{ fontWeight: active ? 500 : 400, color: active ? "#C9A84C" : "#5A5750" }}>
+          style={{ fontWeight: active ? 500 : 400, color: active ? "#C9A84C" : "#8A8680" }}>
           {label}
         </span>
         {href === "/dashboard/listings/new" && !active && (
@@ -90,14 +90,14 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav className="flex flex-col gap-0.5 px-3 pt-4 flex-1 overflow-y-auto">
-        <p className="font-sans text-[10px] tracking-[0.1em] uppercase text-[#3A3A3A] px-3 mb-2">
+        <p className="font-sans text-[10px] tracking-[0.1em] uppercase px-3 mb-2" style={{ color: "#3A3A3A" }}>
           Workspace
         </p>
         {NAV.map((item) => <NavItem key={item.href} {...item} />)}
 
         <div className="my-3 border-t border-white/[0.05]" />
 
-        <p className="font-sans text-[10px] tracking-[0.1em] uppercase text-[#3A3A3A] px-3 mb-2">
+        <p className="font-sans text-[10px] tracking-[0.1em] uppercase px-3 mb-2" style={{ color: "#3A3A3A" }}>
           Account
         </p>
         {ACCOUNT_NAV.map((item) => <NavItem key={item.href} {...item} />)}
@@ -113,7 +113,7 @@ export default function Sidebar() {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="font-sans text-[12px] font-medium text-[#F0EDE6] truncate leading-tight">
+            <p className="font-sans text-[12px] font-medium truncate leading-tight" style={{ color: "#F0EDE6" }}>
               {user?.name ?? "Agent"}
             </p>
             <p className="font-sans text-[10px] truncate leading-tight mt-0.5"
@@ -122,8 +122,10 @@ export default function Sidebar() {
             </p>
           </div>
           <button onClick={handleLogout}
-            className="text-[#3A3A3A] hover:text-red-400 transition-colors duration-150 cursor-pointer
-                       bg-transparent border-none p-1 rounded shrink-0" title="Sign out">
+            className="hover:text-red-400 transition-colors duration-150 cursor-pointer
+                       bg-transparent border-none p-1 rounded shrink-0"
+            style={{ color: "#3A3A3A" }}
+            title="Sign out">
             <LogOut size={14} strokeWidth={1.5} />
           </button>
         </div>

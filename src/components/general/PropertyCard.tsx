@@ -58,7 +58,6 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
   );
   const isNew = daysAgo <= 3 && !featured;
 
-  // Unified badge style for all non-featured badges
   const baseBadgeStyle = "bg-white/10 text-white/70 border-white/10";
 
   return (
@@ -100,8 +99,8 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
 
         <div className="absolute top-3 left-3 z-10 flex items-center flex-wrap gap-1.5">
           <span
-            className={`backdrop-blur-md bg-gray-50 text-white font-sans text-[9px]
-                           font-bold uppercase tracking-[0.15em] px-3 py-1 rounded-sm shadow-lg
+            className={`backdrop-blur-md bg-gray-50 text-white font-sans text-[10px]
+                           font-bold uppercase tracking-[0.15em] px-3 py-1.5 rounded-sm shadow-lg
                            ${baseBadgeStyle}`}
           >
             {typeLabel}
@@ -110,8 +109,8 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
           {/* New badge - using unified style */}
           {isNew && (
             <span
-              className={`backdrop-blur-md text-white font-sans text-[9px]
-                             font-bold uppercase tracking-[0.12em] px-2.5 py-1 rounded-sm shadow-lg
+              className={`backdrop-blur-md text-white font-sans text-[10px]
+                             font-bold uppercase tracking-[0.12em] px-2.5 py-1.5 rounded-sm shadow-lg
                              ${baseBadgeStyle}`}
             >
               New
@@ -121,15 +120,15 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
           {/* Featured badge - keeps its distinct gold style */}
           {featured && (
             <span className="flex items-center gap-1 text-[#0F0F0F]
-                             text-[9px] font-bold uppercase tracking-[0.12em]
-                             px-2 py-1 rounded-sm shadow-md  bg-gradient-to-r from-[#C9A84C] to-[#E5C76E] shadow-[0_0_15px_rgba(201,168,76,0.3)] ">
+                             text-[10px] font-bold uppercase tracking-[0.12em]
+                             px-2 py-1.5 rounded-sm shadow-md  bg-gradient-to-r from-[#C9A84C] to-[#E5C76E] shadow-[0_0_15px_rgba(201,168,76,0.3)] ">
               <Star size={9} className="fill-[#0F0F0F]" strokeWidth={2} />
               Featured
             </span>
           )}
         </div>
 
-        <div className="absolute top-2 right-2 z-10">
+        <div className="absolute top-3 right-3 z-10">
           <WishlistButton id={listing.id} />
         </div>
       </div>

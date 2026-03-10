@@ -22,13 +22,13 @@ export async function BillingHistory({ userId }: { userId: string }) {
     return (
       <Card className="border-white/5 wr-bg-card">
         <CardHeader>
-          <CardTitle className="text-[#F0EDE6]">Billing History</CardTitle>
-          <CardDescription className="text-[#8A8680]">No payment history yet.</CardDescription>
+          <CardTitle style={{ color: "#F0EDE6" }}>Billing History</CardTitle>
+          <CardDescription style={{ color: "#8A8680" }}>No payment history yet.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <Receipt className="w-12 h-12 text-[#5A5750] mb-4" />
-            <p className="text-sm text-[#8A8680]">Your payment history will appear here</p>
+            <Receipt style={{ color: "#F0EDE6" }} className="w-12 h-12 mb-4" />
+            <p className="text-sm" style={{ color: "#8A8680" }}>Your payment history will appear here</p>
           </div>
         </CardContent>
       </Card>
@@ -38,8 +38,8 @@ export async function BillingHistory({ userId }: { userId: string }) {
   return (
     <Card className="border-white/5 bg-[#141414]">
       <CardHeader>
-        <CardTitle className="text-[#F0EDE6]">Billing History</CardTitle>
-        <CardDescription className="text-[#8A8680]">
+        <CardTitle style={{ color: "#F0EDE6" }}>Billing History</CardTitle>
+        <CardDescription style={{ color: "#8A8680" }}>
           Your recent transactions and payments
         </CardDescription>
       </CardHeader>
@@ -53,7 +53,7 @@ export async function BillingHistory({ userId }: { userId: string }) {
               <div className="flex items-start gap-3">
                 <div className={cn(
                   "mt-0.5",
-                  p.status === "success" ? "text-green-500" : "text-red-400"
+                  p.status === "success" ? "text-[#F0EDE6]" : "text-red-400"
                 )}>
                   {p.status === "success" ? (
                     <CheckCircle2 className="w-5 h-5 shrink-0" />
@@ -62,16 +62,16 @@ export async function BillingHistory({ userId }: { userId: string }) {
                   )}
                 </div>
                 <div>
-                  <p className="font-medium text-[#F0EDE6] capitalize">
+                  <p className="font-medium" style={{ color: "#F0EDE6" }}>
                     {p.type === "subscription"
                       ? `${p.plan ?? ""} Plan Subscription`
                       : "Featured Listing Payment"}
                   </p>
-                  <p className="text-xs text-[#8A8680] mt-1">
+                  <p className="text-xs mt-1" style={{ color: "#8A8680" }}>
                     {format(new Date(p.createdAt), "PPP")}
                   </p>
                   {p.reference && (
-                    <p className="text-[10px] text-[#5A5750] mt-1 font-mono">
+                    <p className="text-[10px] mt-1 font-mono" style={{ color: "#5A5750" }}>
                       Ref: {p.reference}
                     </p>
                   )}
@@ -90,7 +90,7 @@ export async function BillingHistory({ userId }: { userId: string }) {
                 >
                   {p.status}
                 </Badge>
-                <span className="font-semibold text-[#F0EDE6] whitespace-nowrap">
+                <span className="font-semibold whitespace-nowrap" style={{ color: "#F0EDE6" }}>
                   KES {Number(p.amount).toLocaleString()}
                 </span>
               </div>
@@ -101,3 +101,4 @@ export async function BillingHistory({ userId }: { userId: string }) {
     </Card>
   );
 }
+

@@ -86,7 +86,7 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
   return (
     <section
       aria-label="Property search"
-      className="relative grid grid-cols-1 lg:grid-cols-2 lg:min-h-screen w-full max-w-7xl overflow-hidden bg-[#0F0F0F]"
+      className="relative grid grid-cols-1 lg:grid-cols-2 lg:min-h-screen w-full overflow-hidden bg-[#0F0F0F]"
     >
       
       {backgroundImageSrc && (
@@ -124,16 +124,15 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
         style={{ background: "radial-gradient(ellipse 120% 100% at 50% 100%, rgba(15,15,15,0.5) 0%, transparent 70%)" }}
       />
 
+<section className='padded mx-auto items-center'>
       {/* ── Left: Content  ── */}
       <motion.div
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="relative z-[3] flex flex-col justify-center
-                   px-6 pt-28 pb-20
-                   sm:px-10
-                   md:px-12
-                   lg:px-16 lg:pt-36 lg:pb-24"
+        className="relative z-3 flex flex-col justify-center
+                   pt-28 pb-20
+                   lg:pt-36 lg:pb-24"
       >
 
 
@@ -159,7 +158,7 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
         {/* Subheading */}
         <motion.p
           variants={itemVariants}
-          className="font-sans text-base font-light text-[#8A8680] leading-[1.75] max-w-[420px] mb-12"
+          className="font-sans text-base font-light text-[#8A8680] leading-[1.75] max-w-[450px] mb-12"
         >
           Browse thousands of verified properties for sale, rent, or lease across
           Kenya and East Africa. Connect directly with trusted agents and owners.
@@ -245,7 +244,7 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
             <div key={label} className="flex items-center">
               {i > 0 && <div className="w-px h-9 bg-white/[0.08] mx-6 lg:mx-7" aria-hidden="true" />}
               <div>
-                <div className="font-serif text-[28px] font-medium text-[#F0EDE6] leading-none mb-1"
+                <div className="font-serif text-[20px] md:text-[28px] font-medium text-[#F0EDE6] leading-none mb-1"
                      aria-label={`${value}${suffix} ${label}`}>
                   {value}<span className="text-[#C9A84C]">{suffix}</span>
                 </div>
@@ -429,6 +428,7 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
           </div>
         </div>
       </motion.div>
+      </section>
 
       {/* Scroll hint */}
       <motion.div

@@ -31,11 +31,35 @@ export default async function SubscriptionPage({
     subscription?.status === "ACTIVE" || subscription?.status === "TRIALING";
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8 bg-[#0F0F0F] min-h-screen">
+    <div style={{
+      maxWidth: "1280px",
+      marginLeft: "auto",
+      marginRight: "auto",
+      paddingLeft: "1rem",
+      paddingRight: "1rem",
+      paddingTop: "2rem",
+      paddingBottom: "2rem",
+      display: "flex",
+      flexDirection: "column",
+      gap: "2rem",
+      backgroundColor: "#0F0F0F",
+      minHeight: "100vh"
+    }}>
       {/* Header */}
       <div>
-        <h1 className="text-2xl md:text-3xl font-serif text-[#F0EDE6]">Subscription</h1>
-        <p className="text-[#8A8680] text-sm mt-1">
+        <h1 style={{
+          fontSize: "1.5rem",
+          fontWeight: "400",
+          fontFamily: "serif",
+          color: "#F0EDE6"
+        }}>
+          Subscription
+        </h1>
+        <p style={{
+          color: "#8A8680",
+          fontSize: "0.875rem",
+          marginTop: "0.25rem"
+        }}>
           Manage your plan, billing details, and payment history
         </p>
       </div>
@@ -45,8 +69,18 @@ export default async function SubscriptionPage({
 
       {/* Plan Selection (if not active) */}
       {!isActive && (
-        <div className="space-y-6 pt-4">
-          <div className="border-t border-white/5 pt-8" />
+        <div style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "1.5rem",
+          paddingTop: "1rem"
+        }}>
+          <div style={{
+            borderTopWidth: "1px",
+            borderTopStyle: "solid",
+            borderTopColor: "rgba(255, 255, 255, 0.05)",
+            paddingTop: "2rem"
+          }} />
           <PlanCards
             defaultPlan={plan}
             email={session.user.email}
@@ -56,7 +90,9 @@ export default async function SubscriptionPage({
       )}
 
       {/* Billing History */}
-      <div className="pt-4">
+      <div style={{
+        paddingTop: "1rem"
+      }}>
         <BillingHistory userId={userId} />
       </div>
     </div>

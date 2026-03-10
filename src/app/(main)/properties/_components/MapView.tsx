@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 
-// County coordinates — used as fallback geocoding
 const COUNTY_COORDS: Record<string, [number, number]> = {
   Baringo: [35.9637, 0.4666],
   Bomet: [35.3412, -0.7819],
@@ -55,6 +54,9 @@ const COUNTY_COORDS: Record<string, [number, number]> = {
   "West Pokot": [35.1181, 1.7437],
 };
 
+// ✅ Extracted constant — no multiline template literal in JSX/render (Turbopack fix)
+const POPUP_STYLE = ".wazi-popup .mapboxgl-popup-content { background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); } .wazi-popup .mapboxgl-popup-tip { display: none; }";
+
 interface MapViewProps {
   county: string;
   city: string;
@@ -65,18 +67,15 @@ export default function MapView({ county, city, address }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<mapboxgl.Map | null>(null);
 
-  const coords = COUNTY_COORDS[county] ?? [36.8219, -1.2921]; // default Nairobi
+  const coords = COUNTY_COORDS[county] ?? [36.8219, -1.2921];
   const [lng, lat] = coords;
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
-
     const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
     if (!token) return;
 
-    // Initialize map
     mapboxgl.accessToken = token;
-
     const map = new mapboxgl.Map({
       container: mapRef.current,
       style: "mapbox://styles/mapbox/dark-v11",
@@ -85,24 +84,21 @@ export default function MapView({ county, city, address }: MapViewProps) {
       interactive: true,
     });
 
-    // Gold marker
+    // ✅ Individual style assignments instead of multiline cssText template
     const el = document.createElement("div");
-    el.style.cssText = `
-      width: 18px; 
-      height: 18px;
-      background: #C9A84C;
-      border: 2.5px solid #F0EDE6;
-      border-radius: 50%;
-      box-shadow: 0 0 0 4px rgba(201,168,76,0.25);
-      cursor: default;
-    `;
+    el.style.width = "18px";
+    el.style.height = "18px";
+    el.style.background = "#C9A84C";
+    el.style.border = "2.5px solid #F0EDE6";
+    el.style.borderRadius = "50%";
+    el.style.boxShadow = "0 0 0 4px rgba(201,168,76,0.25)";
+    el.style.cursor = "default";
 
     new mapboxgl.Marker({ element: el })
       .setLngLat([lng, lat])
       .setPopup(
         new mapboxgl.Popup({ offset: 16, className: "wazi-popup" }).setHTML(
-          `<p style="font-size:12px;font-weight:500;color:#F0EDE6;margin:0">${city}, ${county}</p>
-           <p style="font-size:11px;color:#8A8680;margin:4px 0 0">${address}</p>`
+          `<p style="font-size:12px;font-weight:500;color:#F0EDE6;margin:0">${city}, ${county}</p><p style="font-size:11px;color:#8A8680;margin:4px 0 0">${address}</p>`
         )
       )
       .addTo(map);
@@ -121,8 +117,7 @@ export default function MapView({ county, city, address }: MapViewProps) {
 
   if (!token) {
     return (
-      <div className="w-full h-[300px] rounded-[8px] bg-[#141414] border border-white/[0.06]
-                      flex items-center justify-center">
+      <div className="w-full h-[300px] rounded-[8px] bg-[#141414] border border-white/[0.06] flex items-center justify-center">
         <p className="font-sans text-[12px] text-[#3A3A3A]">
           Add <code className="text-[#C9A84C]">NEXT_PUBLIC_MAPBOX_TOKEN</code> to enable the map.
         </p>
@@ -132,18 +127,8 @@ export default function MapView({ county, city, address }: MapViewProps) {
 
   return (
     <>
-      <style>{`
-        .wazi-popup .mapboxgl-popup-content {
-          background: #141414;
-          border: 1px solid rgba(255,255,255,0.08);
-          border-radius: 6px;
-          padding: 10px 14px;
-          box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-        }
-        .wazi-popup .mapboxgl-popup-tip { 
-          display: none; 
-        }
-      `}</style>
+      {/*  Single-line style string — no multiline template literal (Turbopack fix) */}
+      <style>{POPUP_STYLE}</style>
       <div ref={mapRef} className="w-full h-[300px] rounded-[8px] overflow-hidden" />
     </>
   );

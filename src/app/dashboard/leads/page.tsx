@@ -1,7 +1,6 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-// getAgentLeadsPaged has the correct signature for the leads page UI
 import { getAgentLeadsPaged, getAdminLeads } from "@/actions/leads";
 import LeadsClient from "./_components/LeadsClient";
 
@@ -19,7 +18,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: SP }) 
   if (role === "USER") redirect("/account");
 
   const sp     = await searchParams;
-  const q      = str(sp.q);
+  const q      = str(sp.q); 
   const unread = sp.unread === "true";
   const page   = sp.page ? parseInt(str(sp.page)) : 1;
 

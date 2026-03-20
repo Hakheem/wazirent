@@ -117,7 +117,7 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
             </span>
           )}
 
-          {/* Featured badge - keeps its distinct gold style */}
+          {/* Featured badge */}
           {featured && (
             <span className="flex items-center gap-1 text-[#0F0F0F]
                              text-[10px] font-bold uppercase tracking-[0.12em]

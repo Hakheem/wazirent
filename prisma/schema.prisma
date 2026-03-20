@@ -10,10 +10,10 @@ datasource db {
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
 enum ListingStatus {
-  PENDING // awaiting admin approval
-  ACTIVE // live on the platform
-  REJECTED // admin rejected
-  ARCHIVED // owner took it down
+  PENDING
+  ACTIVE
+  REJECTED
+  ARCHIVED
 }
 
 enum ListingType {
@@ -33,11 +33,11 @@ enum LeadStatus {
   CLOSED
   LOST
 }
- 
+
 enum SubscriptionPlan {
-  FREE // 21-day trial, max 5 listings
-  STARTER // KES 3,600/mo, 40 listings
-  PRO // KES 4860/mo, 100 listings
+  FREE
+  STARTER
+  PRO
 }
 
 enum SubscriptionStatus {
@@ -46,8 +46,6 @@ enum SubscriptionStatus {
   PAST_DUE
   CANCELLED
 }
-
-// ─── Better Auth tables ───────────────────────────────────────────────────────
 
 model User {
   id            String   @id @default(cuid())
@@ -58,38 +56,30 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  // ── Core ──────────────────────────────────────────────────────────────────
-  role     String  @default("USER") // "USER" | "AGENT" | "ADMIN"
+  role     String  @default("USER")
   isActive Boolean @default(true)
 
-  // ── Onboarding flags ──────────────────────────────────────────────────────
   onboardingComplete Boolean   @default(false)
   termsAcceptedAt    DateTime?
 
-  // ── Identity (step 1) ─────────────────────────────────────────────────────
   legalName String?
   whatsapp  String?
   county    String?
   town      String?
 
-  // ── Professional (step 2) ─────────────────────────────────────────────────
-  agentType       String? // "INDIVIDUAL" | "AGENCY"
+  agentType       String?
   agencyName      String?
-  earbLicense     String? // Estate Agents Registration Board number
+  earbLicense     String?
   yearsExperience String?
   specialisations String[] @default([])
 
-  // ── Public profile (step 3) ───────────────────────────────────────────────
-  pitch String? // "Why choose me" — shown on agent profile & listings
+  pitch String?
 
-  // ── Plan preference (step 4) — actual billing is on Subscription ──────────
   selectedPlan String? @default("PRO")
 
-  // ── Legacy / misc ─────────────────────────────────────────────────────────
-  phone String? // kept for backwards compat; whatsapp is the primary contact
-  bio   String? // kept for backwards compat; pitch is now preferred
+  phone String?
+  bio   String?
 
-  // ── Relations ─────────────────────────────────────────────────────────────
   sessions     Session[]
   accounts     Account[]
   listings     Listing[]
@@ -149,8 +139,6 @@ model Verification {
   @@map("verifications")
 }
 
-// ─── WaziRent domain tables ───────────────────────────────────────────────────
-
 model Listing {
   id          String        @id @default(cuid())
   slug        String        @unique
@@ -159,27 +147,24 @@ model Listing {
   type        ListingType
   status      ListingStatus @default(PENDING)
   price       Decimal       @db.Decimal(12, 2)
-  priceNote   String? // "/month", "/night", "/asking price"
+  priceNote   String?
 
-  // Location
   address String
   city    String
   county  String
   lat     Decimal? @db.Decimal(10, 7)
   lng     Decimal? @db.Decimal(10, 7)
 
-  // Details
   beds      Int?
   baths     Int?
   sizeSqm   Int?
-  amenities String[] // ["parking", "gym", "pool"]
-  images    String[] // Cloudinary URLs
+  amenities String[]
+  images    String[]
   payments  Payment[]
 
-  // Featured
-  featuredUntil DateTime? // null = not featured; future date = featured & active
+  // Featured — null means not featured; a future date means actively featured
+  featuredUntil DateTime?
 
-  // Admin
   rejectionNote String?
   approvedAt    DateTime?
   approvedBy    String?
@@ -187,7 +172,6 @@ model Listing {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relations
   agentId String
   agent   User     @relation(fields: [agentId], references: [id])
   leads   Lead[]
@@ -197,7 +181,7 @@ model Listing {
   @@index([type])
   @@index([status])
   @@index([agentId])
-  @@index([featuredUntil]) // fast queries for active featured listings
+  @@index([featuredUntil])
   @@map("listings")
 }
 
@@ -206,15 +190,14 @@ model Payment {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Only set for featured payments
   listingId String?
   listing   Listing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
 
-  reference String  @unique // Paystack transaction reference
-  type      String // "subscription" | "featured"
-  plan      String? // "STARTER" | "PRO" — for subscription payments
+  reference String  @unique
+  type      String
+  plan      String?
   amount    Decimal @default(0) @db.Decimal(10, 2)
-  status    String  @default("pending") // "pending" | "success" | "failed"
+  status    String  @default("pending")
 
   paystackCustomerId String?
 
@@ -230,12 +213,12 @@ model Lead {
   id        String     @id @default(cuid())
   status    LeadStatus @default(NEW)
   message   String?
+  readAt    DateTime?  // ← ADDED: tracks when agent first opened this lead
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  // One lead per user per listing
   userId    String
-  user      User    @relation("LeadUser", fields: [userId], references: [id])
+  user      User    @relation("LeadUser",  fields: [userId],  references: [id])
   agentId   String
   agent     User    @relation("LeadAgent", fields: [agentId], references: [id])
   listingId String
@@ -254,7 +237,6 @@ model Subscription {
   trialEndsAt      DateTime?
   currentPeriodEnd DateTime?
 
-  // Paystack
   paystackCustomerId     String?
   paystackSubscriptionId String?
 
@@ -269,12 +251,12 @@ model Subscription {
 
 model Review {
   id        String   @id @default(cuid())
-  rating    Int // 1–5
+  rating    Int
   comment   String?
   createdAt DateTime @default(now())
 
   authorId  String
-  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id])
+  author    User     @relation("ReviewAuthor",  fields: [authorId],  references: [id])
   subjectId String
   subject   User     @relation("ReviewSubject", fields: [subjectId], references: [id])
   listingId String?

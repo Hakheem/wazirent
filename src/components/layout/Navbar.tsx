@@ -105,7 +105,7 @@ export default function Navbar() {
         {/* Logo */}
         <Link href="/" aria-label="WaziRent — Home" className="flex items-center h-full no-underline cursor-pointer justify-self-start">
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }} className="relative h-[48px] w-auto aspect-[440/150]">
-            <Image src="/logo.png" alt="wazirent logo" fill priority sizes="(max-width: 768px) 120px, 160px" className="object-contain object-left" />
+            <Image src="/logo2.png" alt="wazirent logo" fill priority sizes="(max-width: 768px) 120px, 160px" className="object-contain object-left" />
           </motion.div>
         </Link>
 

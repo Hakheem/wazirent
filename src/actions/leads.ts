@@ -46,12 +46,7 @@ export type LeadWithDetails = {
   };
 };
 
-/** Used by the leads page UI — richer type with phone, readAt, agent on listing.
- *  readAt is optional because it requires the field to exist in your Prisma schema.
- *  If you haven't added it yet run:
- *    prisma migrate dev --name add_lead_read_at
- *  after adding `readAt DateTime?` to the Lead model in schema.prisma.
- */
+/** Used by the leads page UI — richer type with phone, readAt, agent on listing. */
 export type LeadWithListing = {
   id:        string;
   message:   string | null;
@@ -107,8 +102,6 @@ const LEAD_INCLUDE = {
   },
 } as const;
 
-// Serialize Decimal price → number. No toNumber() — just Number() which handles
-// both JS numbers and Prisma Decimal objects safely.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function serializeLead(l: any): LeadWithListing {
   return {
@@ -291,11 +284,13 @@ export async function updateLeadStatus(id: string, status: LeadStatus): Promise<
   if (!session) return { ok: false, error: "Unauthorized." };
 
   const role = (session.user as { role?: string }).role ?? "USER";
-  if (role !== "AGENT" && role !== "ADMIN") return { ok: false, error: "Only agents can update leads." };
+  if (role !== "AGENT" && role !== "ADMIN")
+    return { ok: false, error: "Only agents can update leads." };
 
   const lead = await prisma.lead.findUnique({ where: { id }, select: { agentId: true } });
   if (!lead) return { ok: false, error: "Lead not found." };
-  if (role !== "ADMIN" && lead.agentId !== session.user.id) return { ok: false, error: "Permission denied." };
+  if (role !== "ADMIN" && lead.agentId !== session.user.id)
+    return { ok: false, error: "Permission denied." };
 
   try {
     await prisma.lead.update({ where: { id }, data: { status } });
@@ -323,15 +318,28 @@ export async function updateLeadMessage(id: string, message: string): Promise<Ac
   }
 }
 
-/** Mark a lead as read — requires `readAt DateTime?` in schema.prisma + migration */
+/**
+ * Mark a lead as read.
+ * Uses `as any` casts until `npx prisma db push` regenerates the client
+ * with the new `readAt DateTime?` field.
+ */
 export async function markLeadRead(id: string): Promise<ActionResult> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { ok: false, error: "Unauthorized." };
 
   const role = (session.user as { role?: string }).role ?? "USER";
-  const lead = await prisma.lead.findUnique({ where: { id }, select: { agentId: true } });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const lead = await (prisma.lead.findUnique as any)({
+    where:  { id },
+    select: { agentId: true, readAt: true },
+  });
   if (!lead) return { ok: false, error: "Lead not found." };
-  if (role !== "ADMIN" && lead.agentId !== session.user.id) return { ok: false, error: "Permission denied." };
+  if (role !== "ADMIN" && lead.agentId !== session.user.id)
+    return { ok: false, error: "Permission denied." };
+
+  // No-op if already read
+  if (lead.readAt) return { ok: true };
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -352,7 +360,8 @@ export async function deleteLead(id: string): Promise<ActionResult> {
   const role = (session.user as { role?: string }).role ?? "USER";
   const lead = await prisma.lead.findUnique({ where: { id }, select: { agentId: true } });
   if (!lead) return { ok: false, error: "Lead not found." };
-  if (role !== "ADMIN" && lead.agentId !== session.user.id) return { ok: false, error: "Permission denied." };
+  if (role !== "ADMIN" && lead.agentId !== session.user.id)
+    return { ok: false, error: "Permission denied." };
 
   try {
     await prisma.lead.delete({ where: { id } });
@@ -362,4 +371,5 @@ export async function deleteLead(id: string): Promise<ActionResult> {
     return { ok: false, error: "Failed to delete lead." };
   }
 }
+
 

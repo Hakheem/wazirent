@@ -11,7 +11,7 @@ import {
   ExternalLink, User, AlertCircle, X,
 } from "lucide-react";
 import { markLeadRead, deleteLead } from "@/actions/leads";
-import type { LeadWithListing } from "@/actions/leads";
+import type { LeadWithListing } from "@/actions/leads"; 
 import { LISTING_TYPE_LABELS } from "@/lib/listings";
 
 interface Props {

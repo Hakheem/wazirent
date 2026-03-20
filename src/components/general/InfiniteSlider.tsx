@@ -5,11 +5,12 @@ import { motion } from "framer-motion";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 
 const IMAGES = [
-  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c",
-  "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d",
-  "https://images.unsplash.com/photo-1600566753190-17f0bb2a6c3e",
-  "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0",
-  "https://images.unsplash.com/photo-1600573472591-ee6b68d14c68",
+  "/trust1.png",
+  "/trust2.jpg",
+  "/trust3.png",
+  "/trust4.jpg",
+  "/trust5.png",
+  "/trust6.jpg",
 ];
 
 export const InfiniteSlider = () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ListChecks,
@@ -9,9 +9,12 @@ import {
   CreditCard,
   Star,
   Settings,
-  ShieldCheck,
+  ShieldCheck, 
+  LogOut
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { signOut, useSession } from "@/lib/auth-client";
+
 
 const NAV = [
   { label: "Overview",  href: "/admin",              icon: LayoutDashboard },
@@ -22,8 +25,15 @@ const NAV = [
   { label: "Settings",  href: "/admin/settings",      icon: Settings        },
 ];
 
+
 export function AdminSidebar() {
   const path = usePathname();
+    const router   = useRouter();
+    const { data } = useSession();
+
+  async function handleLogout() {
+    await signOut({ fetchOptions: { onSuccess: () => router.refresh() } });
+  }
 
   return (
     <aside className="w-60 shrink-0 border-r flex flex-col" style={{ borderColor: "rgba(255,255,255,0.06)", backgroundColor: "#0F0F0F" }}>
@@ -59,11 +69,13 @@ export function AdminSidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
-        <Link href="/admin" className="text-[11px] text-[#5A5750] hover:text-[#8A8680] transition-colors">
-          ← Back to Admin Dashboard
-        </Link>
-      </div>
+      <button onClick={handleLogout}
+            className="hover:text-red-400 transition-colors duration-150 cursor-pointer
+                       bg-transparent border-none p-1 rounded shrink-0"
+            style={{ color: "#3A3A3A" }}
+            title="Sign out">
+            <LogOut size={14} strokeWidth={1.5} />
+          </button>
     </aside>
   );
 }

@@ -6,7 +6,7 @@ import { motion, useInView } from "framer-motion";
 import { Play, Star, Quote } from "lucide-react";
 import { Merriweather } from "next/font/google";
 
-// ─── Font Configuration ───────────────────────────────────────────────────────
+
 const playfair = Merriweather({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -14,7 +14,6 @@ const playfair = Merriweather({
   display: "swap",
 });
 
-// ─── Types & Data ─────────────────────────────────────────────────────────────
 
 interface TextTestimonial {
   kind:     "text";
@@ -47,7 +46,7 @@ const TESTIMONIALS: Testimonial[] = [
     name:      "Amara Osei",
     role:      "First-time Homebuyer",
     location:  "Karen, Nairobi",
-    thumbnail: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=85",
+    thumbnail: "/hero.webp",
     videoUrl:  "#",
     duration:  "1:42",
     quote:     "WaziRent made buying my first home feel genuinely possible. I found my Karen villa in under two weeks.",

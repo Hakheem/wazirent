@@ -127,7 +127,7 @@ export default function Sidebar() {
             style={{ color: "#3A3A3A" }}
             title="Sign out">
             <LogOut size={14} strokeWidth={1.5} />
-          </button>
+          </button> 
         </div>
       </div>
     </aside>

@@ -44,14 +44,14 @@ const AGENT_CARDS = [
 ];
 
 const CAROUSEL_IMAGES = [
-  { src: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80", alt: "Luxury villa with pool" },
-  { src: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=600&q=80", alt: "Modern apartment interior" },
-  { src: "https://images.unsplash.com/photo-1600566753190-17f0bb2a6c3e?w=600&q=80", alt: "Elegant townhouse exterior" },
-  { src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=600&q=80", alt: "Open plan living room" },
-  { src: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=600&q=80", alt: "Contemporary home facade" },
-  { src: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=600&q=80", alt: "Luxury property with landscaping" },
-  { src: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=600&q=80", alt: "Bright modern kitchen" },
-  { src: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600&q=80", alt: "Grand entrance and driveway" },
+  { src: "/luxury_villa.png", alt: "Luxury villa with pool" },
+  { src: "/trust1.png", alt: "Modern apartment interior" },
+  { src: "/trust6.jpg", alt: "Elegant townhouse exterior" },
+  { src: "/open_plan.jpg", alt: "Open plan living room" },
+  { src: "/facade.jpg", alt: "Contemporary home facade" },
+  { src: "/luxury_property.jpg", alt: "Luxury property with landscaping" },
+  { src: "/modern_kitchen.jpg", alt: "Bright modern kitchen" },
+  { src: "/driveway.jpg", alt: "Grand entrance and driveway" },
 ];
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];

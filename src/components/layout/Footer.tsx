@@ -114,24 +114,24 @@ export default function Footer() {
               >
                 <Home size={14} strokeWidth={2} />
               </motion.div>
-              <span className="font-serif text-[20px] font-medium text-[#F0EDE6]">
+              <span className="font-serif text-[20px] font-medium h-text">
                 Wazi<span className="text-[#C9A84C]">Rent</span>
               </span>
             </Link>
 
-            <p className="font-sans text-[14px] font-light text-[#5A5750] leading-[1.8] max-w-[280px] mb-5">
+            <p className="font-sans text-[14px] font-light p-text leading-[1.8] max-w-[280px] mb-5">
               East Africa&apos;s most trusted property marketplace — connecting people with the spaces they deserve.
             </p>
 
             <address className="not-italic flex flex-col gap-1.5 mb-6">
               {[
-                { href: "mailto:hello@wazirent.com", label: "hello@wazirent.com" },
-                { href: "tel:+254700000000", label: "+254 700 000 000" },
+                { href: "mailto:hakheem.dev@gmail.com", label: "hello@wazirent.com" },
+                { href: "tel:+254769403162", label: "+254 769 403 162" },
               ].map(({ href, label }) => (
                 <a
                   key={href}
                   href={href}
-                  className="font-sans text-[13px] text-[#5A5750] no-underline
+                  className="font-sans text-[13px] p-text no-underline
                              hover:text-[#C9A84C] transition-colors duration-200"
                 >
                   {label}
@@ -149,7 +149,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   whileHover={{ scale: 1.08 }}
                   className="w-9 h-9 border border-white/[0.08] rounded flex items-center justify-center
-                             text-[#5A5750] no-underline transition-colors duration-200
+                             p-text no-underline transition-colors duration-200
                              hover:text-[#C9A84C] hover:border-[rgba(201,168,76,0.3)] hover:bg-[rgba(201,168,76,0.08)]"
                 >
                   <Icon size={15} strokeWidth={1.5} />
@@ -170,7 +170,7 @@ export default function Footer() {
                     <Link
                       href={href}
                       className="inline-flex items-center gap-2 font-sans text-[14px] font-light
-                                 text-[#5A5750] no-underline transition-colors duration-200
+                                 p-text no-underline transition-colors duration-200
                                  hover:text-[#F0EDE6]"
                     >
                       {label}
@@ -201,7 +201,7 @@ export default function Footer() {
           animate={inView ? "visible" : "hidden"}
           className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 flex-wrap"
         >
-          <p className="font-sans text-[13px] font-light text-[#5A5750]">
+          <p className="font-sans text-[13px] font-light p-text">
             &copy; {year}{" "}
             <Link href="/" className="text-[#C9A84C] no-underline">
               WaziRent
@@ -209,7 +209,7 @@ export default function Footer() {
             . All rights reserved.
           </p>
 
-          <div className="flex items-center gap-2 font-sans text-[13px] text-[#5A5750]">
+          <div className="flex items-center gap-2 font-sans text-[13px] p-text">
             <span aria-hidden="true">🇰🇪</span>
             <span>Kenya · East Africa</span>
           </div>
@@ -220,7 +220,7 @@ export default function Footer() {
                 <li key={label}>
                   <Link
                     href={href}
-                    className="font-sans text-[13px] font-light text-[#5A5750] no-underline
+                    className="font-sans text-[13px] font-light p-text no-underline
                                hover:text-[#F0EDE6] transition-colors duration-200"
                   >
                     {label}

@@ -3,13 +3,12 @@ import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner"
 
-// ─── Fonts ────────────────────────────────────────────────────────────────────
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-serif",
+  variable: "--font-serif", 
   display: "swap",
   preload: true,
 });
@@ -22,7 +21,6 @@ const dmSans = DM_Sans({
   preload: true,
 });
 
-// ─── SEO Metadata ─────────────────────────────────────────────────────────────
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://wazirent.com"),

@@ -26,7 +26,7 @@ const STEPS = [
       "Advanced filters: location, type, budget, size",
       "Save favourites and compare side by side",
     ],
-    image: "https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?q=80&w=2070",
+    image: "/wazirent_search.jpeg",
   },
   {
     id: 2,
@@ -39,7 +39,7 @@ const STEPS = [
       "Flexible scheduling around your calendar",
       "Virtual tours available on select listings",
     ],
-    image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2070",
+    image:"/viewing.avif",
   },
   {
     id: 3,
@@ -50,9 +50,9 @@ const STEPS = [
     bullets: [
       "Agent guidance from offer letter to title deed",
       "Transparent pricing — no hidden fees",
-      "Legal and documentation support included",
+      "Legal and documentation support included"
     ],
-    image: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?q=80&w=2070",
+    image: "/transact.png",
   },
   {
     id: 4,
@@ -65,7 +65,7 @@ const STEPS = [
       "Post-purchase support from your dedicated agent",
       "List your property when you're ready to grow",
     ],
-    image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2070",
+    image: "/keys_handoff.avif",
   },
 ];
 

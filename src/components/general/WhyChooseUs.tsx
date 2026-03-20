@@ -103,7 +103,7 @@ export default function WhyChooseUs() {
             >
               <AspectRatio ratio={5 / 4}>
                 <Image
-                  src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80"
+                  src="/homekey.png"
                   alt="Modern property interior"
                   fill
                   className="object-cover"
@@ -117,7 +117,7 @@ export default function WhyChooseUs() {
               initial={{ opacity: 0, y: 48 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.7, delay: 0.25, ease: EASE_OUT }}
-              className="absolute bottom-12 md:bottom-0 lg:bottom-0 right-0 w-[65%] rounded-md overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.6)] z-[2] border border-[rgba(201,168,76,0.12)]"
+              className="absolute bottom-12 md:bottom-0 lg:bottom-0 right-0 w-[65%] rounded-[4px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.6)] z-[2] border border-[rgba(201,168,76,0.12)]"
             >
               <AspectRatio ratio={5 / 4}>
                 <Image

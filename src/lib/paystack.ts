@@ -16,7 +16,7 @@ async function paystackFetch<T>(
     ...options,
     headers: { ...headers(), ...(options?.headers ?? {}) },
   });
-  if (!res.ok) {
+  if (!res.ok) { 
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message ?? `Paystack error ${res.status}`);
   }

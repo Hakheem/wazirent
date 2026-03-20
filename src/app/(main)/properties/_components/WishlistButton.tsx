@@ -30,7 +30,7 @@ export default function WishlistButton({ id, className = "" }: WishlistButtonPro
                   hover:bg-black/40 transition-all duration-300 group/heart ${className}`}
     >
       <Heart
-        size={15}
+        size={16}
         strokeWidth={isWished ? 2 : 1.8}
         className={`transition-all duration-300 ${
           isWished

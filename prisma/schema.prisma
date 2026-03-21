@@ -206,6 +206,8 @@ model Payment {
 
   @@index([userId])
   @@index([reference])
+  @@index([status])
+  @@index([createdAt])
   @@map("payments")
 }
 
@@ -213,7 +215,7 @@ model Lead {
   id        String     @id @default(cuid())
   status    LeadStatus @default(NEW)
   message   String?
-  readAt    DateTime?  // ← ADDED: tracks when agent first opened this lead
+  readAt    DateTime?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
@@ -266,3 +268,12 @@ model Review {
   @@index([listingId])
   @@map("reviews")
 }
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+

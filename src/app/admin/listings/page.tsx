@@ -37,7 +37,7 @@ export default async function AdminListingsPage({
       },
     }),
     prisma.listing.count({ where }),
-  ]);
+  ]); 
 
   // Count badges for tabs
   const counts = await prisma.listing.groupBy({

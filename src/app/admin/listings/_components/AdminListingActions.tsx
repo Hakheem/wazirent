@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function AdminListingActions({ listing }: Props) {
-  const router = useRouter();
+  const router = useRouter(); 
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState("");
   const [showReject, setShowReject] = useState(false);

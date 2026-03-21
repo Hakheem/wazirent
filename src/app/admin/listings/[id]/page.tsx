@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { format } from "date-fns";
-import { AdminListingActions } from "../_components/AdminListingActions";
+import { AdminListingActions } from "../_components/AdminListingActions"; 
 import { Bath, Bed, Maximize2, MapPin, User, Star } from "lucide-react";
 
 export default async function AdminListingDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -147,10 +147,7 @@ export default function ContactForm() {
                     </p>
                 ) : null}
 
-                <p className="text-[10px] text-[#5A5750] text-center mt-6">
-                    All submissions are handled securely. Add your W3Forms access key to your environment variable <code className="text-[#C9A84C]">W3FORMS_ACCESS_KEY</code>.
-                </p>
             </form>
-        </div>
+        </div> 
     );
 }

@@ -28,7 +28,7 @@ const PLANS = [
     id: "pro",
     name: "Pro",
     description: "For agents and serious property managers.",
-    price: 4850,
+    price: 4860,
     icon: Zap,
     badge: "Most Popular",
     features: [
@@ -177,7 +177,7 @@ export function PlanCards({ defaultPlan, email, userId }: Props) {
             `Subscribe to ${selectedPlan?.name ?? "Plan"}`
           )}
         </Button>
-        <br/>
+        <br />
         <p className="text-[10px]" style={{ color: "#5A5750" }}>
           Secure payment processed by Paystack. No hidden fees.
         </p>

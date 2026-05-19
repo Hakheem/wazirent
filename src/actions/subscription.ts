@@ -16,7 +16,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL!;
 // Actual plan prices in KES — stored on the payment record for billing history
 const PLAN_PRICES: Record<string, number> = {
   STARTER: 3600,
-  PRO: 4850,
+  PRO: 4860,
 };
 
 async function getSession() {
@@ -67,7 +67,7 @@ export async function initializeSubscription({
 
 // ─── Cancel subscription ──────────────────────────────────────────────────────
 export async function cancelSubscription(
-  subscriptionCode: string
+  subscriptionCode: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const session = await getSession();
@@ -99,7 +99,7 @@ export async function cancelSubscription(
 
 // ─── Feature a listing (one-time payment) ────────────────────────────────────
 export async function initializeFeaturedPayment(
-  listingId: string
+  listingId: string,
 ): Promise<{ authorizationUrl?: string; error?: string }> {
   try {
     const session = await getSession();
@@ -109,7 +109,9 @@ export async function initializeFeaturedPayment(
 
     const sub = await prisma.subscription.findUnique({ where: { userId } });
     if (!sub || sub.status !== "ACTIVE") {
-      return { error: "An active subscription is required to feature listings." };
+      return {
+        error: "An active subscription is required to feature listings.",
+      };
     }
 
     const listing = await prisma.listing.findUnique({

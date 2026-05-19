@@ -73,7 +73,7 @@ export const BLOGS: BlogPost[] = [
     readingTime: "4 min read",
     tags: ["Design", "Lifestyle", "Home"],
     image:
-      "/interior.jfif",
+      "/interior.jpg",
     content: [
       "2026 is the year of expressive, modern African interiors that feel both warm and refined. Expect bold accents, natural textures, and purposeful lighting to define the next generation of luxury apartments.",
       "A popular move is mixing polished concrete finishes with handcrafted wood furniture. This contrast creates an elegant foundation, while woven textiles and clay ceramics add a tactile, locally inspired layer.",

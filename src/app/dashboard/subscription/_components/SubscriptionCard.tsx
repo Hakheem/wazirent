@@ -50,33 +50,33 @@ const STATUS_CONFIG: Record<string, {
   badge: "default" | "secondary" | "destructive";
   bgColor: string;
 }> = {
-  ACTIVE: { 
-    label: "Active", 
-    icon: CheckCircle2, 
-    color: "text-amber-500", 
+  ACTIVE: {
+    label: "Active",
+    icon: CheckCircle2,
+    color: "text-amber-500",
     badge: "default",
-    bgColor: "bg-green-500/10 border-green-500/20" 
+    bgColor: "bg-green-500/10 border-green-500/20"
   },
-  TRIALING: { 
-    label: "Trial", 
-    icon: CheckCircle2, 
-    color: "text-blue-500", 
+  TRIALING: {
+    label: "Trial",
+    icon: CheckCircle2,
+    color: "text-blue-500",
     badge: "secondary",
-    bgColor: "bg-blue-500/10 border-blue-500/20" 
+    bgColor: "bg-blue-500/10 border-blue-500/20"
   },
-  CANCELLED: { 
-    label: "Cancelled", 
-    icon: XCircle, 
-    color: "text-red-500", 
+  CANCELLED: {
+    label: "Cancelled",
+    icon: XCircle,
+    color: "text-red-500",
     badge: "destructive",
-    bgColor: "bg-red-500/10 border-red-500/20" 
+    bgColor: "bg-red-500/10 border-red-500/20"
   },
-  PAST_DUE: { 
-    label: "Past Due", 
-    icon: AlertCircle, 
-    color: "text-yellow-600", 
+  PAST_DUE: {
+    label: "Past Due",
+    icon: AlertCircle,
+    color: "text-yellow-600",
     badge: "secondary",
-    bgColor: "bg-yellow-500/10 border-yellow-500/20" 
+    bgColor: "bg-yellow-500/10 border-yellow-500/20"
   },
 };
 
@@ -118,9 +118,25 @@ export function SubscriptionCard({ subscription, userId }: Props) {
     );
   }
 
-  const statusCfg = STATUS_CONFIG[subscription.status] ?? STATUS_CONFIG.PAST_DUE;
+  const trialExpired =
+    subscription.status === "TRIALING" &&
+    subscription.trialEndsAt &&
+    new Date(subscription.trialEndsAt) <= new Date();
+
+  const statusCfg =
+    trialExpired
+      ? {
+        label: "Trial expired",
+        icon: AlertCircle,
+        color: "text-yellow-500",
+        badge: "destructive" as const,
+        bgColor: "bg-yellow-500/10 border-yellow-500/20",
+      }
+      : STATUS_CONFIG[subscription.status] ?? STATUS_CONFIG.PAST_DUE;
   const StatusIcon = statusCfg.icon;
-  const canCancel = subscription.status === "ACTIVE" || subscription.status === "TRIALING";
+  const canCancel =
+    subscription.status === "ACTIVE" ||
+    (subscription.status === "TRIALING" && !trialExpired);
 
   return (
     <Card className="border-white/5 wr-bg-card overflow-hidden">
@@ -131,7 +147,7 @@ export function SubscriptionCard({ subscription, userId }: Props) {
             <CardTitle className="text-xl font-serif" style={{ color: "#F0EDE6" }}>
               {PLAN_LABELS[subscription.plan] ?? subscription.plan} Plan
             </CardTitle>
-            <Badge 
+            <Badge
               variant="outline"
               className={cn(
                 "text-[11px] px-2 py-0.5 border",
@@ -143,14 +159,16 @@ export function SubscriptionCard({ subscription, userId }: Props) {
               {statusCfg.label}
             </Badge>
           </div>
-          
+
           <CardDescription style={{ color: "#8A8680" }} className="flex items-start gap-1.5">
             <Calendar className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {subscription.status === "ACTIVE" &&
                 `Renews on ${subscription.currentPeriodEnd ? format(new Date(subscription.currentPeriodEnd), "PPP") : "—"}`}
-              {subscription.status === "TRIALING" &&
+              {subscription.status === "TRIALING" && !trialExpired &&
                 `Trial ends ${subscription.trialEndsAt ? format(new Date(subscription.trialEndsAt), "PPP") : "—"}`}
+              {trialExpired &&
+                `Trial expired on ${subscription.trialEndsAt ? format(new Date(subscription.trialEndsAt), "PPP") : "—"}. Please choose a plan to continue.`}
               {subscription.status === "CANCELLED" &&
                 `Access until ${subscription.currentPeriodEnd ? format(new Date(subscription.currentPeriodEnd), "PPP") : "—"}`}
               {subscription.status === "PAST_DUE" &&
@@ -162,9 +180,9 @@ export function SubscriptionCard({ subscription, userId }: Props) {
         {canCancel && (
           <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
             <AlertDialogTrigger asChild>
-              <Button 
-                variant="outline" 
-                size="sm" 
+              <Button
+                variant="outline"
+                size="sm"
                 disabled={loading}
                 className="border-white/10 hover:border-[#C9A84C]/30"
                 style={{ color: "#8A8680" }}
@@ -188,7 +206,7 @@ export function SubscriptionCard({ subscription, userId }: Props) {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel 
+                <AlertDialogCancel
                   className="bg-transparent border-white/10 hover:bg-white/5"
                   style={{ color: "#8A8680" }}
                   onMouseEnter={(e) => e.currentTarget.style.color = "#F0EDE6"}

@@ -27,8 +27,18 @@ export default async function SubscriptionPage({
     where: { userId },
   });
 
-  const isActive =
-    subscription?.status === "ACTIVE" || subscription?.status === "TRIALING";
+  const now = new Date();
+  const trialExpired =
+    subscription?.status === "TRIALING" &&
+    subscription?.trialEndsAt &&
+    new Date(subscription.trialEndsAt) <= now;
+
+  const trialActive =
+    subscription?.status === "TRIALING" &&
+    subscription?.trialEndsAt &&
+    new Date(subscription.trialEndsAt) > now;
+
+  const isActive = subscription?.status === "ACTIVE" || trialActive;
 
   return (
     <div style={{

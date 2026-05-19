@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, useInView, type Variants } from "framer-motion";
-import { useRef } from "react";
+import { useRef } from "react"; 
 import { Separator } from "@/components/ui/separator";
 import { Home, Twitter, Instagram, Facebook, Linkedin } from "lucide-react";
 
@@ -23,7 +23,7 @@ const FOOTER_LINKS: Record<string, { label: string; href: string; badge?: string
     { label: "About WaziRent", href: "/about" },
     { label: "How It Works",   href: "/how-it-works" },
     { label: "For Agents",     href: "/agents/pricing", badge: "Free Trial" },
-    { label: "Pricing",        href: "/pricing" },
+    // { label: "Pricing",        href: "/pricing" },
     { label: "Blog",           href: "/blog" },
     { label: "Contact Us",     href: "/contact" },
   ],

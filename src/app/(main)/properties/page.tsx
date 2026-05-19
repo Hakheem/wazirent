@@ -61,7 +61,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
     <div className="min-h-screen ">
 
       {/*  Header */}
-      <div className=" border-b border-white/[0.06] pt-16 lg:pt-[6rem] pb-12">
+      <div className=" border-b border-white/[0.06] pt-24 lg:pt-[6rem] pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>

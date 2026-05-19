@@ -148,13 +148,7 @@ export default function AgentsPage() {
                 </a>
               </div>
 
-              <Button 
-                asChild
-                variant="outline"
-                className="w-full mt-2 border-white/10 hover:border-[#C9A84C] hover:text-[#C9A84C] hover:bg-transparent"
-              >
-                <Link href={`/agents/${agent.id}`}>View Profile</Link>
-              </Button>
+           
             </div>
           </motion.div>
         ))}

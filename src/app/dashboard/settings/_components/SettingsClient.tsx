@@ -63,11 +63,12 @@ function Textarea({
 }
 
 function SaveButton({
-  loading, label = "Save changes",
-}: { loading: boolean; label?: string }) {
+  loading, label = "Save changes", onClick,
+}: { loading: boolean; label?: string; onClick?: () => void }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       disabled={loading}
       className="flex items-center gap-2 h-10 px-5 bg-[#C9A84C] text-[#0F0F0F]
                  font-sans text-[13px] font-bold rounded-[6px]
@@ -207,7 +208,7 @@ function ProfileTab({ profile }: { profile: ProfileData }) {
       </div>
 
       <div>
-        <SaveButton loading={pending} />
+        <SaveButton loading={pending} onClick={handleSave} />
       </div>
     </div>
   );
@@ -317,7 +318,7 @@ function SecurityTab() {
       </div>
 
       <div>
-        <SaveButton loading={pending} label="Change password" />
+        <SaveButton loading={pending} label="Change password" onClick={handleSave} />
       </div>
     </div>
   );

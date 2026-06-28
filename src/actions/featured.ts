@@ -18,6 +18,7 @@ import { FEATURED_DURATION_DAYS, FEATURED_AMOUNT_KOBO } from "@/lib/featured-con
 async function paystackInitialize(body: {
   email:        string;
   amount:       number;
+  plan?:        string;
   callback_url: string;
   metadata:     Record<string, unknown>;
   channels:     string[];
@@ -74,9 +75,9 @@ export async function initializeFeaturedPayment(
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
   try {
-    const data = await paystackInitialize({
+    const planCode = process.env.PAYSTACK_FEATURED_PLAN_CODE;
+    const paystackBody: Record<string, any> = {
       email:        session.user.email!,
-      amount:       FEATURED_AMOUNT_KOBO,
       callback_url: `${appUrl}/api/paystack/callback`,
       metadata: {
         payment_type: "featured",
@@ -84,7 +85,16 @@ export async function initializeFeaturedPayment(
         user_id:      session.user.id,
       },
       channels: ["card"],
-    });
+    };
+
+    if (planCode) {
+      paystackBody.plan = planCode;
+      paystackBody.amount = 0;
+    } else {
+      paystackBody.amount = FEATURED_AMOUNT_KOBO;
+    }
+
+    const data = await paystackInitialize(paystackBody as any);
 
     return { ok: true, url: data.authorization_url };
   } catch (err) {

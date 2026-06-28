@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { disableSubscription, fetchSubscription } from "@/lib/paystack";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +77,7 @@ export async function getSubscriptionInfo(): Promise<SubscriptionInfo> {
   let nextPaymentDate: string | null = null;
   if (subCode) {
     try {
+      const { fetchSubscription } = await import("@/lib/paystack");
       const sub = await fetchSubscription(subCode);
       nextPaymentDate = sub.next_payment_date ?? null;
     } catch {
@@ -172,6 +172,7 @@ export async function cancelSubscription(): Promise<ActionResult> {
     return { ok: false, error: "No active subscription found." };
 
   try {
+    const { disableSubscription } = await import("@/lib/paystack");
     await disableSubscription(subCode, emailToken);
 
     await prisma.user.update({

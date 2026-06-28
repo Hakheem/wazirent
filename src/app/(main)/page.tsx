@@ -8,6 +8,8 @@ import ValueProposition from "../../components/general/ValueProposition";
 import TestimonialsSection from "../../components/general/Testimonial";
 import BlogSection from "../../components/general/BlogSection";
 
+// Prevent static prerendering — FeaturedListings queries the DB at render time
+export const dynamic = "force-dynamic";
 
 export default function Home() {
   return (

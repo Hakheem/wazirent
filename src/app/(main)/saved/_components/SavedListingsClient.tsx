@@ -21,7 +21,7 @@ function serialize(l: RawListing): ListingWithAgent {
   } as unknown as ListingWithAgent;
 }
 
-export default function SavedListingsClient() {
+export default function SavedListingsClient() { 
   const ids = useWishlistStore((s) => s.items);
   const [listings, setListings] = useState<ListingWithAgent[]>([]);
   const [loading,  setLoading]  = useState(true);
@@ -37,7 +37,7 @@ export default function SavedListingsClient() {
 
   return (
     <div className="min-h-screen bg-[#0F0F0F]">
-      <div className="bg-[#0C0C0C] border-b border-white/6 py-10">
+      <div className="bg-[#0C0C0C] border-b border-white/6 pt-24 lg:pt-[6rem] pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <h1 className="font-serif text-[40px] font-light text-[#F0EDE6] mb-1">Saved Properties</h1>
           <p className="font-sans text-[13px] text-[#5A5750]">

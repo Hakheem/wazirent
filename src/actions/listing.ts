@@ -243,7 +243,10 @@ export async function createListing(data: CreateListingPayload): Promise<ActionR
     return { ok: false, error: "Only agents can create listings." };
 
   const validation = ListingSchema.safeParse(data);
-  if (!validation.success) return { ok: false, error: validation.error.issues[0].message };
+  if (!validation.success) {
+    console.error("[createListing] Validation failed:", validation.error.format());
+    return { ok: false, error: validation.error.issues[0].message };
+  }
 
   if (role === "AGENT") {
     const sub = await prisma.subscription.findUnique({
@@ -265,7 +268,8 @@ export async function createListing(data: CreateListingPayload): Promise<ActionR
     });
     revalidatePath("/dashboard/listings");
     return { ok: true, slug: listing.slug };
-  } catch {
+  } catch (error) {
+    console.error("[createListing] Database error:", error);
     return { ok: false, error: "Failed to create listing." };
   }
 }
@@ -283,7 +287,8 @@ export async function updateListing(
     });
     revalidatePath("/dashboard/listings");
     return { ok: true };
-  } catch {
+  } catch (error) {
+    console.error("[updateListing] Error updating listing:", error);
     return { ok: false, error: "Failed to update listing." };
   }
 }
@@ -295,7 +300,8 @@ export async function deleteListing(id: string): Promise<ActionResult> {
     await prisma.listing.delete({ where: { id, agentId: session.user.id } });
     revalidatePath("/dashboard/listings");
     return { ok: true };
-  } catch {
+  } catch (error) {
+    console.error("[deleteListing] Error deleting listing:", error);
     return { ok: false, error: "Failed to delete listing." };
   }
 }
@@ -310,7 +316,8 @@ export async function archiveListing(id: string): Promise<ActionResult> {
     });
     revalidatePath("/dashboard/listings");
     return { ok: true };
-  } catch {
+  } catch (error) {
+    console.error("[archiveListing] Error archiving listing:", error);
     return { ok: false, error: "Failed to archive listing." };
   }
 }

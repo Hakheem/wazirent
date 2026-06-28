@@ -72,7 +72,7 @@ export default function AccountClient({ user }: { user: UserData }) {
 
   return (
     <div className="min-h-screen bg-[#0F0F0F]">
-      <div className="bg-[#0C0C0C] border-b border-white/[0.06] py-10">
+      <div className="bg-[#0C0C0C] border-b border-white/[0.06] pt-24 lg:pt-[6rem] pb-8">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <h1 className="font-serif text-[40px] font-light text-[#F0EDE6]">Account</h1>
           <p className="font-sans text-[13px] text-[#5A5750] mt-1">

@@ -75,9 +75,9 @@ export async function initializeFeaturedTransaction({
   userId: string;
   callbackUrl: string;
 }) {
-  const body = {
+  const planCode = process.env.PAYSTACK_FEATURED_PLAN_CODE;
+  const body: Record<string, any> = {
     email,
-    amount: FEATURED_AMOUNT,
     callback_url: callbackUrl,
     metadata: {
       payment_type: "featured",
@@ -86,6 +86,13 @@ export async function initializeFeaturedTransaction({
     },
     channels: ["card"],
   };
+
+  if (planCode) {
+    body.plan = planCode;
+    body.amount = 0;
+  } else {
+    body.amount = FEATURED_AMOUNT;
+  }
 
   const res = await paystackFetch<{ authorization_url: string; access_code: string; reference: string }>(
     "/transaction/initialize",
@@ -134,9 +141,9 @@ export async function fetchSubscription(subscriptionCode: string) {
 }
 
 // ─── Webhook signature verification ─────────────────────────────────────────
-import crypto from "crypto";
-
 export function verifyWebhookSignature(body: string, signature: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const crypto = require("crypto");
   const hash = crypto
     .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY!)
     .update(body)

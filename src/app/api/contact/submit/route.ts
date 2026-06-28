@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   const body = await req.json();
-  const accessKey = process.env.W3FORMS_ACCESS_KEY;
-  if (!accessKey) {
+  const accessKey = process.env.W3FORMS_ACCESS_KEY || "442a4441-51e6-4817-b08c-4b39ab1ac03e";
+  if (!accessKey) { 
     return NextResponse.json(
       { success: false, error: "W3Forms access key is not configured." },
       { status: 500 },

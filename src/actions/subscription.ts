@@ -4,12 +4,6 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import {
-  initializeSubscriptionTransaction,
-  initializeFeaturedTransaction,
-  disableSubscription,
-  fetchSubscription,
-} from "@/lib/paystack";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL!;
 
@@ -39,6 +33,7 @@ export async function initializeSubscription({
       return { error: "Invalid plan selected." };
     }
 
+    const { initializeSubscriptionTransaction } = await import("@/lib/paystack");
     const data = await initializeSubscriptionTransaction({
       email,
       plan: normalised as "STARTER" | "PRO",
@@ -81,6 +76,7 @@ export async function cancelSubscription(
       return { success: false, error: "Subscription not found." };
     }
 
+    const { fetchSubscription, disableSubscription } = await import("@/lib/paystack");
     const pSub = await fetchSubscription(subscriptionCode);
     await disableSubscription(subscriptionCode, pSub.email_token);
 
@@ -123,6 +119,7 @@ export async function initializeFeaturedPayment(
       return { error: "This listing is already featured." };
     }
 
+    const { initializeFeaturedTransaction } = await import("@/lib/paystack");
     const data = await initializeFeaturedTransaction({
       email: session.user.email,
       listingId,

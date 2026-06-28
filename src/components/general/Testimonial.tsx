@@ -46,7 +46,7 @@ const TESTIMONIALS: Testimonial[] = [
     name:      "Amara Osei",
     role:      "First-time Homebuyer",
     location:  "Karen, Nairobi",
-    thumbnail: "/hero.webp",
+    thumbnail: "/country_hero.webp",
     videoUrl:  "#",
     duration:  "1:42",
     quote:     "WaziRent made buying my first home feel genuinely possible. I found my Karen villa in under two weeks.",

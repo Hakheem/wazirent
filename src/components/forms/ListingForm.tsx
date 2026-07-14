@@ -24,13 +24,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 const LISTING_TYPES = [
-  { value: "FOR_SALE",      label: "For Sale" },
-  { value: "FOR_RENT",      label: "For Rent" },
-  { value: "AIRBNB",        label: "Airbnb" },
-  { value: "SHORT_LET",     label: "Short Let" },
-  { value: "LEASE",         label: "Lease" },
+  { value: "FOR_SALE", label: "For Sale" },
+  { value: "FOR_RENT", label: "For Rent" },
+  { value: "AIRBNB", label: "Airbnb" },
+  { value: "SHORT_LET", label: "Short Let" },
+  { value: "LEASE", label: "Lease" },
   { value: "LAND_FOR_SALE", label: "Land for Sale" },
-  { value: "COMMERCIAL",    label: "Commercial" },
+  { value: "COMMERCIAL", label: "Commercial" },
 ];
 
 const AMENITIES_LIST = [
@@ -41,30 +41,31 @@ const AMENITIES_LIST = [
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function ListingForm({ initialData }: { initialData?: any }) {
-  const router  = useRouter();
+  const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [step,    setStep]    = useState(0);
-  const [saving,  setSaving]  = useState(false);
+  const [step, setStep] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState("");
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [details, setDetails] = useState({
-    title:       initialData?.title       || "",
+    title: initialData?.title || "",
     description: initialData?.description || "",
-    type:        initialData?.type        || "",
-    price:       initialData?.price ? Number(initialData.price).toString() : "",
+    type: initialData?.type || "",
+    price: initialData?.price ? Number(initialData.price).toString() : "",
   });
 
   const [location, setLocation] = useState({
     address: initialData?.address || "",
-    city:    initialData?.city    || "",
-    county:  initialData?.county  || "",
+    city: initialData?.city || "",
+    county: initialData?.county || "",
   });
 
   const [features, setFeatures] = useState({
-    beds:      initialData?.beds?.toString()    || "",
-    baths:     initialData?.baths?.toString()   || "",
-    sizeSqm:   initialData?.sizeSqm?.toString() || "",
+    beds: initialData?.beds?.toString() || "",
+    baths: initialData?.baths?.toString() || "",
+    sizeSqm: initialData?.sizeSqm?.toString() || "",
     amenities: (initialData?.amenities as string[]) || [],
   });
 
@@ -106,9 +107,9 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     const newPhotos = files.map(f => ({
-      preview:   URL.createObjectURL(f),
+      preview: URL.createObjectURL(f),
       uploading: true,
-      url:       null,
+      url: null,
     }));
     setPhotos(prev => [...prev, ...newPhotos]);
 
@@ -134,16 +135,21 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
   async function onSubmit() {
     setSaving(true);
     setError("");
+    setFieldErrors({});
     const payload = {
       ...details,
       ...location,
       ...features,
-      price:   parseFloat(details.price.replace(/,/g, "")),
-      beds:    features.beds    ? parseInt(features.beds)    : null,
-      baths:   features.baths   ? parseInt(features.baths)   : null,
+      price: parseFloat(details.price.replace(/,/g, "")),
+      beds: features.beds ? parseInt(features.beds) : null,
+      baths: features.baths ? parseInt(features.baths) : null,
       sizeSqm: features.sizeSqm ? parseInt(features.sizeSqm) : null,
-      images:  photos.map(p => p.url).filter(Boolean),
+      images: photos.map(p => p.url).filter(Boolean),
     };
+    // final validation before submit
+    const ok = validateStep3();
+    if (!ok) { setSaving(false); return; }
+
     const res = initialData
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ? await updateListing(initialData.id, payload as any)
@@ -157,6 +163,41 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
       setError(res.error);
       setSaving(false);
     }
+  }
+
+  function validateStep0() {
+    const errs: Record<string, string> = {};
+    if (!details.title || details.title.trim().length < 5) errs.title = "Title must be at least 5 characters.";
+    if (!details.type) errs.type = "Please select a property type.";
+    if (!details.price || Number(details.price) <= 0) errs.price = "Enter a valid price.";
+    if (!details.description || details.description.trim().length < 20) errs.description = "Description must be at least 20 characters.";
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  function validateStep1() {
+    const errs: Record<string, string> = {};
+    if (!location.county) errs.county = "Please select a county.";
+    if (!location.city || location.city.trim().length < 2) errs.city = "Enter a city.";
+    if (!location.address || location.address.trim().length < 5) errs.address = "Enter the full address.";
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  function validateStep2() {
+    const errs: Record<string, string> = {};
+    if (features.beds && isNaN(Number(features.beds))) errs.beds = "Must be a number.";
+    if (features.baths && isNaN(Number(features.baths))) errs.baths = "Must be a number.";
+    if (features.sizeSqm && isNaN(Number(features.sizeSqm))) errs.sizeSqm = "Must be a number.";
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  function validateStep3() {
+    const errs: Record<string, string> = {};
+    if (!photos || photos.filter(p => p.url).length === 0) errs.photos = "Please upload at least one photo.";
+    setFieldErrors(errs);
+    return Object.keys(errs).length === 0;
   }
 
   if (loading && !error) {
@@ -200,9 +241,8 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
         <div className="flex gap-1">
           {[0, 1, 2, 3].map(s => (
             <div key={s}
-              className={`h-1 w-8 rounded-full transition-colors duration-500 ${
-                step >= s ? "bg-[#C9A84C]" : "bg-white/5"
-              }`}
+              className={`h-1 w-8 rounded-full transition-colors duration-500 ${step >= s ? "bg-[#C9A84C]" : "bg-white/5"
+                }`}
             />
           ))}
         </div>
@@ -231,6 +271,7 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
               <Input value={details.title} onChange={e => setDetails({ ...details, title: e.target.value })}
                 placeholder="e.g. Modern 3 Bedroom Apartment"
                 className="h-12 bg-white/5 border-white/10 text-[#F0EDE6]" />
+              {fieldErrors.title && <p className="text-xs text-red-500 mt-1">{fieldErrors.title}</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -240,12 +281,14 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
                   <option value="">Select Type</option>
                   {LISTING_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
+                {fieldErrors.type && <p className="text-xs text-red-500 mt-1">{fieldErrors.type}</p>}
               </div>
               <div className="space-y-2">
                 <Label className="text-[12px] uppercase tracking-widest text-[#8A8680]">Price (KES)</Label>
                 <Input type="number" value={details.price}
                   onChange={e => setDetails({ ...details, price: e.target.value })}
                   placeholder="50000" className="h-12 bg-white/5 border-white/10 text-[#F0EDE6]" />
+                {fieldErrors.price && <p className="text-xs text-red-500 mt-1">{fieldErrors.price}</p>}
               </div>
             </div>
             <div className="space-y-2">
@@ -253,8 +296,9 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
               <Textarea value={details.description}
                 onChange={e => setDetails({ ...details, description: e.target.value })}
                 className="min-h-[150px] bg-white/5 border-white/10 text-[#F0EDE6]" />
+              {fieldErrors.description && <p className="text-xs text-red-500 mt-1">{fieldErrors.description}</p>}
             </div>
-            <Button onClick={() => setStep(1)} className="w-full h-12 font-bold">
+            <Button onClick={() => { if (validateStep0()) setStep(1); }} className="w-full h-12 font-bold">
               Next: Location
             </Button>
           </motion.div>
@@ -274,22 +318,25 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
                   <option value="">Select County</option>
                   {KENYAN_COUNTIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+                {fieldErrors.county && <p className="text-xs text-red-500 mt-1">{fieldErrors.county}</p>}
               </div>
               <div className="space-y-2">
                 <Label className="text-[12px] uppercase tracking-widest text-[#8A8680]">City</Label>
                 <Input value={location.city} onChange={e => setLocation({ ...location, city: e.target.value })}
                   className="h-12 bg-white/5 border-white/10 text-[#F0EDE6]" />
+                {fieldErrors.city && <p className="text-xs text-red-500 mt-1">{fieldErrors.city}</p>}
               </div>
             </div>
             <div className="space-y-2">
               <Label className="text-[12px] uppercase tracking-widest text-[#8A8680]">Full Address</Label>
               <Input value={location.address} onChange={e => setLocation({ ...location, address: e.target.value })}
                 className="h-12 bg-white/5 border-white/10 text-[#F0EDE6]" />
+              {fieldErrors.address && <p className="text-xs text-red-500 mt-1">{fieldErrors.address}</p>}
             </div>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setStep(0)}
                 className="h-12 flex-1 border-white/10 text-[#F0EDE6] bg-transparent">Back</Button>
-              <Button onClick={() => setStep(2)} className="h-12 flex-[2] font-bold">
+              <Button onClick={() => { if (validateStep1()) setStep(2); }} className="h-12 flex-[2] font-bold">
                 Next: Details
               </Button>
             </div>
@@ -311,6 +358,7 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
                   <Input type="number" value={features[field]}
                     onChange={e => setFeatures({ ...features, [field]: e.target.value })}
                     className="h-12 bg-white/5 border-white/10 text-[#F0EDE6]" />
+                  {fieldErrors[field] && <p className="text-xs text-red-500 mt-1">{fieldErrors[field]}</p>}
                 </div>
               ))}
             </div>
@@ -325,16 +373,14 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
                         : [...features.amenities, a];
                       setFeatures({ ...features, amenities: next });
                     }}
-                    className={`flex items-center gap-3 p-3 rounded border text-xs transition-colors ${
-                      features.amenities.includes(a)
-                        ? "bg-[#C9A84C]/10 border-[#C9A84C] text-[#C9A84C]"
-                        : "bg-white/5 border-white/5 text-[#8A8680]"
-                    }`}>
-                    <div className={`w-4 h-4 rounded-sm border flex items-center justify-center ${
-                      features.amenities.includes(a)
-                        ? "bg-[#C9A84C] border-[#C9A84C]"
-                        : "border-white/20"
-                    }`}>
+                    className={`flex items-center gap-3 p-3 rounded border text-xs transition-colors ${features.amenities.includes(a)
+                      ? "bg-[#C9A84C]/10 border-[#C9A84C] text-[#C9A84C]"
+                      : "bg-white/5 border-white/5 text-[#8A8680]"
+                      }`}>
+                    <div className={`w-4 h-4 rounded-sm border flex items-center justify-center ${features.amenities.includes(a)
+                      ? "bg-[#C9A84C] border-[#C9A84C]"
+                      : "border-white/20"
+                      }`}>
                       {features.amenities.includes(a) && <Check size={10} className="text-black" />}
                     </div>
                     {a}
@@ -345,7 +391,7 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setStep(1)}
                 className="h-12 flex-1 border-white/10 text-[#F0EDE6] bg-transparent">Back</Button>
-              <Button onClick={() => setStep(3)} className="h-12 flex-[2] font-bold">
+              <Button onClick={() => { if (validateStep2()) setStep(3); }} className="h-12 flex-[2] font-bold">
                 Next: Photos
               </Button>
             </div>
@@ -369,6 +415,7 @@ export default function ListingForm({ initialData }: { initialData?: any }) {
               </div>
               <p className="text-[#F0EDE6] text-sm font-medium">Upload property photos</p>
             </div>
+            {fieldErrors.photos && <p className="text-xs text-red-500 mt-2">{fieldErrors.photos}</p>}
             <div className="grid grid-cols-3 gap-3">
               {photos.map((p, i) => (
                 <div key={i} className="aspect-video rounded overflow-hidden relative

@@ -15,59 +15,68 @@ const TABS = ["Buy", "Rent", "Lease", "Land"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_TO_PARAM: Record<Tab, string> = {
-  Buy:   "FOR_SALE",
-  Rent:  "FOR_RENT",
+  Buy: "FOR_SALE",
+  Rent: "FOR_RENT",
   Lease: "FOR_LEASE",
-  Land:  "LAND",
+  Land: "LAND",
 };
 
 const PROPERTY_TYPES = ["All Types", "Apartment", "House", "Land", "Commercial", "Villa", "Studio"];
 
 const STATS = [
   { value: "2,400", suffix: "+", label: "Active Listings" },
-  { value: "380",   suffix: "+", label: "Verified Agents"  },
-  { value: "12",    suffix: "+", label: "Cities"           },
+  { value: "380", suffix: "+", label: "Verified Agents" },
+  { value: "12", suffix: "+", label: "Cities" },
 ];
+
+interface SiteStats {
+  totalListings?: number;
+  activeListings?: number;
+  featuredListings?: number;
+  agents?: number;
+  citiesCount?: number;
+}
 
 interface HeroProps {
   backgroundImageSrc?: string;
   featuredImageSrc?: string;
+  stats?: SiteStats;
 }
 
 const containerVariants: Variants = {
-  hidden:  {},
+  hidden: {},
   visible: { transition: { staggerChildren: 0.12, delayChildren: 0.2 } },
 };
 const itemVariants: Variants = {
-  hidden:  { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 28 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE_OUT } },
 };
 const visualVariants: Variants = {
-  hidden:  { opacity: 0, x: 40 },
+  hidden: { opacity: 0, x: 40 },
   visible: { opacity: 1, x: 0, transition: { duration: 0.8, delay: 0.4, ease: EASE_OUT } },
 };
 const cardVariants: Variants = {
-  hidden:  { opacity: 0, y: 40, scale: 0.96 },
+  hidden: { opacity: 0, y: 40, scale: 0.96 },
   visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.7, delay: 0.55, ease: EASE_OUT } },
 };
 const cardBgVariants: Variants = {
-  hidden:  { opacity: 0, y: 30, scale: 0.94 },
+  hidden: { opacity: 0, y: 30, scale: 0.94 },
   visible: { opacity: 0.6, y: 0, scale: 1, transition: { duration: 0.7, delay: 0.8, ease: EASE_OUT } },
 };
 const badgeFloatVariants: Variants = {
-  hidden:  { opacity: 0, x: -24, y: 8 },
+  hidden: { opacity: 0, x: -24, y: 8 },
   visible: { opacity: 1, x: 0, y: 0, transition: { duration: 0.6, delay: 1.05, ease: EASE_OUT } },
 };
 const scrollHintVariants: Variants = {
-  hidden:  { opacity: 0 },
+  hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { delay: 1.3, duration: 0.5 } },
 };
 
-export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: HeroProps) {
+export default function HeroSection({ backgroundImageSrc, featuredImageSrc, stats }: HeroProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("Buy");
-  const [query, setQuery]         = useState("");
-  const [propType, setPropType]   = useState("All Types");
+  const [query, setQuery] = useState("");
+  const [propType, setPropType] = useState("All Types");
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -187,7 +196,11 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
         </motion.form>
 
         <motion.div variants={itemVariants} className="flex items-center flex-wrap gap-y-4" aria-label="Platform statistics">
-          {STATS.map(({ value, suffix, label }, i) => (
+          {[
+            { value: ((stats?.activeListings ?? stats?.totalListings ?? 0) as number).toLocaleString?.() ?? String(stats?.activeListings ?? stats?.totalListings ?? 0), suffix: "+", label: "Active Listings" },
+            { value: String(stats?.agents ?? 0), suffix: "+", label: "Verified Agents" },
+            { value: String(stats?.citiesCount ?? 0), suffix: "+", label: "Cities" },
+          ].map(({ value, suffix, label }, i) => (
             <div key={label} className="flex items-center">
               {i > 0 && <div className="w-px h-9 bg-white/[0.08] mx-6 lg:mx-7" aria-hidden="true" />}
               <div>
@@ -206,9 +219,9 @@ export default function HeroSection({ backgroundImageSrc, featuredImageSrc }: He
         <svg viewBox="0 0 200 200" fill="none" className="absolute top-6 right-6 lg:top-[35%] lg:left-0 w-[200px] h-[200px] opacity-[0.06] z-0">
           <rect x="10" y="10" width="180" height="180" stroke="#C9A84C" strokeWidth="0.5" />
           <rect x="30" y="30" width="140" height="140" stroke="#C9A84C" strokeWidth="0.5" />
-          <line x1="10"  y1="10"  x2="30"  y2="30"  stroke="#C9A84C" strokeWidth="0.5" />
-          <line x1="190" y1="10"  x2="170" y2="30"  stroke="#C9A84C" strokeWidth="0.5" />
-          <line x1="10"  y1="190" x2="30"  y2="170" stroke="#C9A84C" strokeWidth="0.5" />
+          <line x1="10" y1="10" x2="30" y2="30" stroke="#C9A84C" strokeWidth="0.5" />
+          <line x1="190" y1="10" x2="170" y2="30" stroke="#C9A84C" strokeWidth="0.5" />
+          <line x1="10" y1="190" x2="30" y2="170" stroke="#C9A84C" strokeWidth="0.5" />
           <line x1="190" y1="190" x2="170" y2="170" stroke="#C9A84C" strokeWidth="0.5" />
           <circle cx="100" cy="100" r="50" stroke="#C9A84C" strokeWidth="0.5" />
           <circle cx="100" cy="100" r="30" stroke="#C9A84C" strokeWidth="0.5" />

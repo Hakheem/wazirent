@@ -8,6 +8,7 @@ import { hasLead } from "@/actions/leads";
 import ImageGallery from "../_components/ImageGallery";
 import LeadButton from "../_components/LeadButton";
 import WishlistButton from "../_components/WishlistButton";
+import ReportButton from "@/components/forms/ReportButton";
 import { LISTING_TYPE_LABELS } from "@/lib/listings";
 import MapView from "../_components/MapView";
 import {
@@ -235,6 +236,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
                 initialHasLead={alreadyHasLead}
                 userRole={role}
               />
+              <ReportButton listingId={listing.id} />
               <p className="font-sans text-[11px] text-[#3A3A3A] text-center mt-3">
                 No fees. Enquiry is free and confidential.
               </p>

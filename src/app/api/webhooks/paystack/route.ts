@@ -108,7 +108,9 @@ async function handleChargeSuccess(data: PaystackChargeData) {
 async function handleSubscriptionCreate(data: PaystackSubscriptionData) {
   const { subscription_code, customer, plan, next_payment_date } = data;
 
-  const user = await prisma.user.findFirst({ where: { email: customer.email } });
+  const user = await prisma.user.findFirst({
+    where: { email: customer.email },
+  });
   if (!user) {
     console.error(`[Webhook] No user for email: ${customer.email}`);
     return;
@@ -135,7 +137,40 @@ async function handleSubscriptionCreate(data: PaystackSubscriptionData) {
     },
   });
 
-  console.log(`[Webhook] Subscription created: ${customer.email} → ${planEnum}`);
+  console.log(
+    `[Webhook] Subscription created: ${customer.email} → ${planEnum}`,
+  );
+
+  // If this subscription corresponds to the "featured listing" plan, try to
+  // locate the pending featured payment for this user and mark the listing
+  // as featured. This handles Paystack plan-based featured transactions
+  // which emit `subscription.create` instead of `charge.success`.
+  try {
+    if (plan.plan_code === process.env.PAYSTACK_FEATURED_PLAN_CODE) {
+      const pending = await prisma.payment.findFirst({
+        where: { userId: user.id, type: "featured", status: "pending" },
+        orderBy: { createdAt: "desc" },
+      });
+      if (pending && pending.listingId) {
+        await prisma.listing.update({
+          where: { id: pending.listingId },
+          data: { featuredUntil: addDays(new Date(), 7) },
+        });
+        await prisma.payment.update({
+          where: { id: pending.id },
+          data: { status: "success" },
+        });
+        console.log(
+          `[Webhook] Featured listing ${pending.listingId} (via subscription.create)`,
+        );
+      }
+    }
+  } catch (err) {
+    console.error(
+      "[Webhook] Error handling featured-plan subscription.create:",
+      err,
+    );
+  }
 }
 
 async function handleSubscriptionDisable(data: PaystackSubscriptionData) {
@@ -162,7 +197,9 @@ async function handleInvoiceUpdate(data: PaystackSubscriptionData) {
       currentPeriodEnd: new Date(data.next_payment_date),
     },
   });
-  console.log(`[Webhook] Invoice updated: ${data.subscription_code} → ${data.status}`);
+  console.log(
+    `[Webhook] Invoice updated: ${data.subscription_code} → ${data.status}`,
+  );
 }
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
@@ -172,4 +209,3 @@ function resolvePlan(planCode: string): any {
   if (planCode === process.env.PAYSTACK_PRO_PLAN_CODE) return "PRO";
   return "STARTER";
 }
-

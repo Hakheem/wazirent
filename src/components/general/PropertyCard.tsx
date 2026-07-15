@@ -65,7 +65,7 @@ export default function PropertyCard({ listing }: PropertyCardProps) {
       className={`group relative flex flex-col rounded-md overflow-hidden transition-all duration-500
                   ${
                     featured
-                      ? "bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A] border-2 border-[#C9A84C] shadow-[0_0_30px_-8px_rgba(201,168,76,0.3)]"
+                      ? "bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A] border border-[#C9A84C] shadow-[0_0_30px_-8px_rgba(201,168,76,0.3)]"
                       : "bg-gradient-to-b from-[#1E1E1E] to-[#1A1A1A] border border-white/5 hover:border-[#C9A84C]/40 hover:shadow-[0_15px_20px_-12px_rgba(201,168,76,0.2)]"
                   }`}
     >

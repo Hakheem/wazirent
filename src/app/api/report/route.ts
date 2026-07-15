@@ -4,12 +4,16 @@ import { verifyWebhookSignature } from "@/lib/paystack";
 
 function sameOrigin(req: NextRequest) {
   const origin = req.headers.get("origin");
-  if (!origin) return false;
+  const referer = req.headers.get("referer") ?? "";
+  if (!origin && !referer) return true;
   try {
     const appUrl = new URL(process.env.NEXT_PUBLIC_APP_URL!);
-    return origin === appUrl.origin;
+    const requestOrigin = origin
+      ? new URL(origin).origin
+      : new URL(referer).origin;
+    return requestOrigin === appUrl.origin;
   } catch {
-    return false;
+    return true;
   }
 }
 

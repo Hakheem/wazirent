@@ -16,6 +16,7 @@ import Image from "next/image";
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const NAV_LINKS = [
+  { label: "All",        href: "/properties"     },
   { label: "Buy",        href: "/properties?type=FOR_SALE"     },
   { label: "Rent",       href: "/properties?type=FOR_RENT"     },
   { label: "Lease",      href: "/properties?type=LEASE"        },

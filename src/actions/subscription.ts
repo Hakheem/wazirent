@@ -33,7 +33,8 @@ export async function initializeSubscription({
       return { error: "Invalid plan selected." };
     }
 
-    const { initializeSubscriptionTransaction } = await import("@/lib/paystack");
+    const { initializeSubscriptionTransaction } =
+      await import("@/lib/paystack");
     const data = await initializeSubscriptionTransaction({
       email,
       plan: normalised as "STARTER" | "PRO",
@@ -76,7 +77,8 @@ export async function cancelSubscription(
       return { success: false, error: "Subscription not found." };
     }
 
-    const { fetchSubscription, disableSubscription } = await import("@/lib/paystack");
+    const { fetchSubscription, disableSubscription } =
+      await import("@/lib/paystack");
     const pSub = await fetchSubscription(subscriptionCode);
     await disableSubscription(subscriptionCode, pSub.email_token);
 
@@ -114,6 +116,10 @@ export async function initializeFeaturedPayment(
       where: { id: listingId, agentId: userId },
     });
     if (!listing) return { error: "Listing not found." };
+
+    if (listing.status !== "ACTIVE") {
+      return { error: "Only active listings can be featured." };
+    }
 
     if (listing.featuredUntil && listing.featuredUntil > new Date()) {
       return { error: "This listing is already featured." };

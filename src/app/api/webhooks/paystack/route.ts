@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { verifyWebhookSignature } from "@/lib/paystack";
 import { addDays } from "date-fns";
+import { FEATURED_DURATION_DAYS } from "@/lib/featured-config";
 
 export const runtime = "nodejs";
 
@@ -87,8 +88,14 @@ export async function POST(req: NextRequest) {
 async function handleChargeSuccess(data: PaystackChargeData) {
   const { metadata, reference, amount, customer } = data;
 
-  await prisma.payment.updateMany({
-    where: { reference },
+  const payment = await prisma.payment.findFirst({ where: { reference } });
+  if (!payment) {
+    console.warn(`[Webhook] Payment not found for reference ${reference}`);
+    return;
+  }
+
+  await prisma.payment.update({
+    where: { id: payment.id },
     data: {
       status: "success",
       amount: amount / 100,
@@ -96,12 +103,29 @@ async function handleChargeSuccess(data: PaystackChargeData) {
     },
   });
 
-  if (metadata?.payment_type === "featured" && metadata.listing_id) {
-    await prisma.listing.update({
-      where: { id: metadata.listing_id },
-      data: { featuredUntil: addDays(new Date(), 7) },
+  const listingId =
+    typeof metadata?.listing_id === "string"
+      ? metadata.listing_id
+      : (payment.listingId ?? null);
+
+  if (metadata?.payment_type === "featured" && listingId) {
+    const listing = await prisma.listing.findUnique({
+      where: { id: listingId },
+      select: { featuredUntil: true },
     });
-    console.log(`[Webhook] Featured listing ${metadata.listing_id} for 7 days`);
+    const now = new Date();
+    const base =
+      listing?.featuredUntil && listing.featuredUntil > now
+        ? listing.featuredUntil
+        : now;
+
+    await prisma.listing.update({
+      where: { id: listingId },
+      data: { featuredUntil: addDays(base, FEATURED_DURATION_DAYS) },
+    });
+    console.log(
+      `[Webhook] Featured listing ${listingId} until ${addDays(base, FEATURED_DURATION_DAYS).toISOString()}`,
+    );
   }
 }
 
@@ -152,16 +176,26 @@ async function handleSubscriptionCreate(data: PaystackSubscriptionData) {
         orderBy: { createdAt: "desc" },
       });
       if (pending && pending.listingId) {
+        const listing = await prisma.listing.findUnique({
+          where: { id: pending.listingId },
+          select: { featuredUntil: true },
+        });
+        const now = new Date();
+        const base =
+          listing?.featuredUntil && listing.featuredUntil > now
+            ? listing.featuredUntil
+            : now;
+
         await prisma.listing.update({
           where: { id: pending.listingId },
-          data: { featuredUntil: addDays(new Date(), 7) },
+          data: { featuredUntil: addDays(base, FEATURED_DURATION_DAYS) },
         });
         await prisma.payment.update({
           where: { id: pending.id },
           data: { status: "success" },
         });
         console.log(
-          `[Webhook] Featured listing ${pending.listingId} (via subscription.create)`,
+          `[Webhook] Featured listing ${pending.listingId} until ${addDays(base, FEATURED_DURATION_DAYS).toISOString()} (via subscription.create)`,
         );
       }
     }

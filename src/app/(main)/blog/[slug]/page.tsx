@@ -22,7 +22,7 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="wr-bg min-h-screen text-[#F0EDE6]">
-      <div className="padded mx-auto max-w-5xl py-24 space-y-14">
+      <div className=" mx-auto max-w-5xl py-24 space-y-14">
         <header className="space-y-6">
           <Link href="/blog" className="text-sm uppercase tracking-[0.3em] text-[#C9A84C] hover:text-white transition">
             ← Back to all articles

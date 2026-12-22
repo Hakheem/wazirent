@@ -51,7 +51,7 @@ function CardSkeleton() {
 export default function FeaturedListingsSkeleton() {
   return (
     <section className="py-24">
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
 
         {/* Header skeleton */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between

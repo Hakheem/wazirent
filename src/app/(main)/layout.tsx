@@ -9,7 +9,7 @@ export default function MainLayout({
   return (
     <>
       <Navbar />
-      <main id="main-content" tabIndex={-1} className="wr-bg min-h-screen w-full font-sans">
+      <main id="main-content" tabIndex={-1} className="min-h-screen w-full font-sans">
         {children}
       </main>
       <Footer />

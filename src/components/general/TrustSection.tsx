@@ -24,7 +24,7 @@ export default function TrustSection() {
       className="wr-bg py-24 lg:pt-32 lg:pb-8 overflow-hidden"
     >
       {/* ── Main content ── */}
-      <div className="padded mx-auto mb-20">
+      <div className=" mx-auto mb-20">
  <div className="flex items-center gap-3 mb-10">
               <span className="w-8 h-px bg-[#C9A84C]" />
               <span className="font-sans text-[11px] font-medium tracking-[0.22em] uppercase text-[#C9A84C]">
@@ -95,7 +95,7 @@ export default function TrustSection() {
       </div>
 
       {/* ── Divider ── */}
-      <div className="padded mx-auto mb-14">
+      <div className=" mx-auto mb-14">
         <div className="border-t border-white/[0.05]" />
       </div>
 

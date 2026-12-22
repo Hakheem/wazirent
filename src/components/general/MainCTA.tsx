@@ -18,7 +18,7 @@ export default function CTASection() {
       aria-label="Find your next property"
       className=" py-16 lg:py-24"
     >
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
 
         {/* ── Card with image background ── */}
         <div className="relative rounded-xl overflow-hidden min-h-[480px] lg:min-h-[520px]
@@ -71,7 +71,7 @@ export default function CTASection() {
           </svg>
 
           {/* Content */}
-          <div className="relative z-[1] padded py-16 lg:py-20 w-full">
+          <div className="relative z-[1]  py-16 lg:py-20 w-full">
             <motion.div
               initial={{ opacity: 0, y: 32 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}

@@ -304,7 +304,7 @@ export default function TestimonialsSection() {
       aria-labelledby="testimonials-heading"
       className="py-24 overflow-hidden"
     >
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
 
         {/* ── Header ── */}
         <motion.div

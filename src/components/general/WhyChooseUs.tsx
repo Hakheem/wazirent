@@ -45,7 +45,7 @@ export default function WhyChooseUs() {
       aria-labelledby="why-choose-us-heading"
       className="py-24 overflow-hidden"
     >
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
         {/* ── Section header ── */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}

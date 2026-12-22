@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function AgentGuidePage() {
     return (
         <div className="wr-bg min-h-screen text-[#F0EDE6]">
-            <div className="padded mx-auto max-w-6xl py-24 space-y-12">
+            <div className=" mx-auto max-w-6xl py-24 space-y-12">
                 <div className="max-w-3xl">
                     <span className="font-sans text-[11px] tracking-[0.3em] uppercase text-[#C9A84C] mb-4 block">
                         Agent guide

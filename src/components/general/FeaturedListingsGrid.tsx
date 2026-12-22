@@ -36,7 +36,7 @@ export default function FeaturedListingsGrid({ listings }: FeaturedListingsGridP
       aria-labelledby="featured-listings-heading"
       className="py-24"
     >
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
 
         {/* Header */}
         <motion.div

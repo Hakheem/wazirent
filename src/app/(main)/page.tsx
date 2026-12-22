@@ -1,31 +1,42 @@
-import HeroSection from "../../components/general/HeroSection";
-import { getSiteStats } from "@/actions/listing";
-import TrustSection from "../../components/general/TrustSection";
-import WhyChooseUs from "../../components/general/WhyChooseUs";
+import { getSiteStats, getActiveListings } from "@/actions/listing";
 import FeaturedListings from "../../components/general/FeaturedListings";
-import HowToBuy from "../../components/general/HowToBuy";
-import CTASection from "../../components/general/MainCTA";
-import ValueProposition from "../../components/general/ValueProposition";
-import TestimonialsSection from "../../components/general/Testimonial";
-import BlogSection from "../../components/general/BlogSection";
+import Hero from "@/components/general/Hero";
 
-// Prevent static prerendering — FeaturedListings queries the DB at render time
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
-  const stats = await getSiteStats();
-  return (
-    <div className="flex flex-col  ">
+/** Returns up to `count` items in random order. */
+function pickRandom<T>(items: T[], count: number): T[] {
+  const pool = [...items];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
 
-      <HeroSection backgroundImageSrc="/country_hero.webp" stats={stats} />
-      <TrustSection />
-      <WhyChooseUs />
+export default async function Home() {
+  const [stats, activeResult] = await Promise.all([
+    getSiteStats(),
+    getActiveListings({ page: 1 }),
+  ]);
+
+  return (
+    <div className="flex flex-col bg-paper">
+      <Hero stats={stats} listings={pickRandom(activeResult.listings, 5)} />
+
       <FeaturedListings />
+      <div className="flex flex-col gap-16 bg-[#B9431F] py-16">
+
+        </div>
+
+      {/* Add the imports back when you bring these sections in:
+      <WhyChooseUs />
       <HowToBuy />
       <ValueProposition />
       <TestimonialsSection />
       <BlogSection />
       <CTASection />
+      */}
     </div>
   );
 }

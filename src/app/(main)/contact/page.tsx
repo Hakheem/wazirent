@@ -68,7 +68,7 @@ export default function ContactPage() {
     <main className="min-h-screen text-[#F0EDE6] font-sans">
 
       {/* Simple header */}
-      <section className="pt-32 pb-16 padded">
+      <section className="pt-32 pb-16 ">
         <div className="max-w-3xl">
           <span className="font-sans text-[11px] tracking-[0.3em] uppercase text-[#C9A84C] mb-6 block border-l-2 border-[#C9A84C] pl-4">
             Get in Touch
@@ -89,7 +89,7 @@ export default function ContactPage() {
         {/* Top gradient transition */}
         <div className="absolute top-0 left-0 right-0 h-12 md:h-20 bg-gradient-to-b from-[#0F0F0F] to-transparent" />
 
-        <div className="relative z-10 padded">
+        <div className="relative z-10 ">
           {/* 12-col grid - locations span 4, form span 8 */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
 
@@ -137,7 +137,7 @@ export default function ContactPage() {
       </section>
 
       {/* FAQ Section - Using shadcn accordion component */}
-      <section className="py-16 md:py-28 padded border-t border-white/5">
+      <section className="py-16 md:py-28  border-t border-white/5">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-10 md:mb-16">
             <span className="font-sans text-[11px] tracking-[0.3em] uppercase text-[#C9A84C]">
@@ -154,7 +154,7 @@ export default function ContactPage() {
       </section>
 
       {/* Office Locations with Images */}
-      <section className="py-16 md:py-28 padded border-t border-white/5 bg-[#0A0A0A]">
+      <section className="py-16 md:py-28  border-t border-white/5 bg-[#0A0A0A]">
         <div className="text-center mb-10 md:mb-16">
           <span className="font-sans text-[11px] tracking-[0.3em] uppercase text-[#C9A84C]">
             Visit Us

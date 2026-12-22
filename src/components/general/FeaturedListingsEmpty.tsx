@@ -18,7 +18,7 @@ export default function FeaturedListingsEmpty() {
       aria-labelledby="featured-listings-heading"
       className="py-24"
     >
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}

@@ -119,7 +119,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F] flex flex-col items-center justify-start padded py-12">
+    <div className="min-h-screen bg-[#0F0F0F] flex flex-col items-center justify-start  py-12">
     
 
       <StepProgress currentStep={step} />

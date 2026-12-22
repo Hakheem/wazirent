@@ -94,7 +94,7 @@ export default async function PricingPage() {
     <main className="min-h-screen bg-[#0F0F0F] text-[#F0EDE6] font-sans">
       
       {/* Hero Section */}
-      <section className="pt-32 pb-20 padded text-center relative overflow-hidden">
+      <section className="pt-32 pb-20  text-center relative overflow-hidden">
         {/* Background gradient */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#C9A84C]/5 via-transparent to-transparent" />
         
@@ -126,7 +126,7 @@ export default async function PricingPage() {
       </section>
 
       {/* Plan Cards */}
-      <section className="py-16 padded max-w-6xl mx-auto">
+      <section className="py-16  max-w-6xl mx-auto">
         <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
           {PLANS.map((plan) => {
             const Icon = plan.icon;
@@ -243,7 +243,7 @@ export default async function PricingPage() {
       </section>
 
       {/* Featured Listings Add-on */}
-      <section className="py-20 padded bg-[#0A0A0A] border-t border-white/5">
+      <section className="py-20  bg-[#0A0A0A] border-t border-white/5">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-4 py-1.5 rounded-full text-xs font-medium mb-4">
@@ -289,7 +289,7 @@ export default async function PricingPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-20 padded max-w-3xl mx-auto">
+      <section className="py-20  max-w-3xl mx-auto">
         <div className="text-center mb-12">
           <Badge 
             variant="outline" 
@@ -306,7 +306,7 @@ export default async function PricingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 padded border-t border-white/5 bg-gradient-to-b from-transparent to-[#C9A84C]/5">
+      <section className="py-20  border-t border-white/5 bg-gradient-to-b from-transparent to-[#C9A84C]/5">
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="font-serif text-3xl md:text-4xl text-[#F0EDE6] mb-4">
             Ready to start listing?

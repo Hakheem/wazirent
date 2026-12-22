@@ -71,7 +71,7 @@ export default function AboutPage() {
     <main className="min-h-screen bg-[#0F0F0F] text-[#F0EDE6] selection:bg-[#C9A84C] selection:text-[#0F0F0F] font-sans">
       
       {/* ── HERO SECTION – Editorial Spread ── */}
-      <section className="relative min-h-[90vh] flex items-end pb-20 pt-40 padded border-b border-white/5 overflow-hidden">
+      <section className="relative min-h-[90vh] flex items-end pb-20 pt-40  border-b border-white/5 overflow-hidden">
         {/* Background Image with Overlay */}
         <div className="absolute inset-0 z-0">
           <Image 
@@ -126,7 +126,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── PHILOSOPHY ── */}
-      <section className="py-24 padded border-b border-white/5">
+      <section className="py-24  border-b border-white/5">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <motion.div
             variants={staggerContainer}
@@ -225,7 +225,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── CORE PILLARS – */}
-      <section className="py-28 padded border-b border-white/5">
+      <section className="py-28  border-b border-white/5">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -283,7 +283,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── FEATURED COLLECTIONS –  */}
-      <section className="py-24 padded border-b border-white/5">
+      <section className="py-24  border-b border-white/5">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -339,7 +339,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── FOUNDER'S NOTE – Elevated Editorial ── */}
-      <section className="py-32 padded border-b border-white/5">
+      <section className="py-32  border-b border-white/5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <motion.div 
             initial={{ opacity: 0 }}
@@ -385,7 +385,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── VALUES – Realtor X Inspired Grid ── */}
-      <section className="py-28 padded border-b border-white/5">
+      <section className="py-28  border-b border-white/5">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -422,7 +422,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── OFFICES / CONTACT – Refined Footer CTA ── */}
-      <section className="py-28 padded bg-[#0A0A0A]">
+      <section className="py-28  bg-[#0A0A0A]">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <motion.div
             initial={{ opacity: 0, x: -20 }}

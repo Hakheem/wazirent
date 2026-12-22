@@ -61,7 +61,7 @@ const agents = [
 
 export default function AgentsPage() {
   return (
-    <main className="min-h-screen bg-[#0F0F0F] text-[#F0EDE6] pt-28 pb-20 padded">
+    <main className="min-h-screen bg-[#0F0F0F] text-[#F0EDE6] pt-28 pb-20 ">
       {/* Header */}
       <div className="mb-16">
         <motion.span 

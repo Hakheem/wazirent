@@ -24,7 +24,7 @@ export default function BlogSection() {
 
   return (
     <section className="py-24 wr-bg-section border-t border-white/5 overflow-hidden">
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
 
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">

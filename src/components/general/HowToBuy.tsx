@@ -82,7 +82,7 @@ export default function HowToBuy() {
       aria-labelledby="how-to-buy-heading"
       className="py-24 wr-bg-section overflow-hidden"
     >
-      <div className="padded mx-auto">
+      <div className=" mx-auto">
 
         {/* ── Header ── */}
         <div className="flex flex-col text-center justify-between gap-10 mb-16">

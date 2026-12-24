@@ -55,9 +55,9 @@
 
 @theme {
   /* surfaces */
-  --color-paper:        #F5F3EE;  /* page background */
+  --color-paper:        #FAF9F6;  /* page background */
   --color-surface:      #FFFFFF;  /* cards, inputs, popovers */
-  --color-sunken:       #EEEBE3;  /* alternate sections, footer, subtle fills */
+  --color-sunken:       #f0f8ff;  /* alternate sections, footer, subtle fills */
 
   /* text */
   --color-ink:          #17140F;  /* headings, primary text      (17:1 on paper) */
@@ -154,6 +154,7 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    box-sizing: border-box;
   }
   body {
     @apply bg-background text-foreground;
@@ -263,11 +264,11 @@
   }
 
   .p-text {
-    color: #4B463C; /* 8.8:1 on near-white */
+    color: #cecece; /* 8.8:1 on near-white */
   }
 
   .h-text {
-    color: #17140F; /* 17:1 on near-white */
+    color: #201d17; /* 17:1 on near-white */
   }
 
   .gold-text {
@@ -275,12 +276,6 @@
   }
 }
 
-
-/* ═════════════════════════════════════════════════════════════════════════════
-   LIGHT THEME – scope: anything inside an element with class "wr-light".
-   Put .wr-light on the (main) and (auth) layout wrappers. Dashboards, admin and
-   onboarding don't have it, so they keep the legacy styles above untouched.
-═════════════════════════════════════════════════════════════════════════════ */
 
 /* shadcn tokens, re-pointed at the light palette. Set on <html> so that popups
    rendered into <body> (select, dropdown, sheet) get them too. */

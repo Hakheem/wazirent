@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { ArrowRight, Search } from "lucide-react";
+import Container from "../layout/Container";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -13,12 +14,14 @@ export default function CTASection() {
   const inView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
+    
+    
     <section
       ref={ref}
       aria-label="Find your next property"
       className=" py-16 lg:py-24"
     >
-      <div className=" mx-auto">
+    <Container className=" mx-auto">
 
         {/* ── Card with image background ── */}
         <div className="relative rounded-xl overflow-hidden min-h-[480px] lg:min-h-[520px]
@@ -76,7 +79,7 @@ export default function CTASection() {
               initial={{ opacity: 0, y: 32 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.7, ease: EASE }}
-              className="max-w-2xl"
+              className="max-w-2xl pl-6 lg:pl-12"
             >
               {/* Eyebrow */}
               <div className="flex items-center gap-3 mb-6">
@@ -132,7 +135,7 @@ export default function CTASection() {
           </div>
 
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

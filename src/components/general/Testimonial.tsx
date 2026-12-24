@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { Play, Star, Quote } from "lucide-react";
 import { Merriweather } from "next/font/google";
-
+import Container from "../layout/Container";
 
 const playfair = Merriweather({
   subsets: ["latin"],
@@ -14,27 +14,26 @@ const playfair = Merriweather({
   display: "swap",
 });
 
-
 interface TextTestimonial {
-  kind:     "text";
-  name:     string;
-  role:     string;
+  kind: "text";
+  name: string;
+  role: string;
   location: string;
-  avatar:   string;
-  rating:   number;
-  quote:    string;
+  avatar: string;
+  rating: number;
+  quote: string;
   property: string;
 }
 
 interface VideoTestimonial {
-  kind:       "video";
-  name:       string;
-  role:       string;
-  location:   string;
-  thumbnail:  string;
-  videoUrl:   string; // replace with real video URLs
-  duration:   string;
-  quote:      string; // short pull-quote shown on the card
+  kind: "video";
+  name: string;
+  role: string;
+  location: string;
+  thumbnail: string;
+  videoUrl: string; // replace with real video URLs
+  duration: string;
+  quote: string; // short pull-quote shown on the card
 }
 
 type Testimonial = TextTestimonial | VideoTestimonial;
@@ -42,68 +41,79 @@ type Testimonial = TextTestimonial | VideoTestimonial;
 const TESTIMONIALS: Testimonial[] = [
   // Large video — top left
   {
-    kind:      "video",
-    name:      "Amara Osei",
-    role:      "First-time Homebuyer",
-    location:  "Karen, Nairobi",
+    kind: "video",
+    name: "Amara Osei",
+    role: "First-time Homebuyer",
+    location: "Karen, Nairobi",
     thumbnail: "/country_hero.webp",
-    videoUrl:  "#",
-    duration:  "1:42",
-    quote:     "WaziRent made buying my first home feel genuinely possible. I found my Karen villa in under two weeks.",
+    videoUrl: "#",
+    duration: "1:42",
+    quote:
+      "WaziRent made buying my first home feel genuinely possible. I found my Karen villa in under two weeks.",
   },
   // Text — top center
   {
-    kind:     "text",
-    name:     "James Mwangi",
-    role:     "Property Investor",
+    kind: "text",
+    name: "James Mwangi",
+    role: "Property Investor",
     location: "Westlands, Nairobi",
-    avatar:   "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80",
-    rating:   5,
-    quote:    "I've used every property platform in Nairobi. WaziRent is the only one where every listing I enquired about was real, available, and priced accurately. The agent was professional and I closed in 3 weeks.",
+    avatar:
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80",
+    rating: 5,
+    quote:
+      "I've used every property platform in Nairobi. WaziRent is the only one where every listing I enquired about was real, available, and priced accurately. The agent was professional and I closed in 3 weeks.",
     property: "3-Bed Apartment · Westlands",
   },
   // Text — top right
   {
-    kind:     "text",
-    name:     "Fatuma Ali",
-    role:     "Airbnb Host",
+    kind: "text",
+    name: "Fatuma Ali",
+    role: "Airbnb Host",
     location: "Nyali, Mombasa",
-    avatar:   "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80",
-    rating:   5,
-    quote:    "I listed my Nyali beachfront as a short let and had my first enquiry within 4 hours. The platform is clean, professional, and my guests trust it.",
+    avatar:
+      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80",
+    rating: 5,
+    quote:
+      "I listed my Nyali beachfront as a short let and had my first enquiry within 4 hours. The platform is clean, professional, and my guests trust it.",
     property: "Beachfront 2-Bed · Nyali",
   },
   // Video — bottom left (smaller)
   {
-    kind:      "video",
-    name:      "Brian Ngugi",
-    role:      "Real Estate Agent",
-    location:  "Runda, Nairobi",
-    thumbnail: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=700&q=85",
-    videoUrl:  "#",
-    duration:  "2:05",
-    quote:     "My listing reach doubled after joining WaziRent. I close more deals with less chasing.",
+    kind: "video",
+    name: "Brian Ngugi",
+    role: "Real Estate Agent",
+    location: "Runda, Nairobi",
+    thumbnail:
+      "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=700&q=85",
+    videoUrl: "#",
+    duration: "2:05",
+    quote:
+      "My listing reach doubled after joining WaziRent. I close more deals with less chasing.",
   },
   // Text — bottom center
   {
-    kind:     "text",
-    name:     "Diana Otieno",
-    role:     "Renter",
+    kind: "text",
+    name: "Diana Otieno",
+    role: "Renter",
     location: "Kilimani, Nairobi",
-    avatar:   "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=200&q=80",
-    rating:   5,
-    quote:    "I relocated from London and needed a furnished apartment fast. WaziRent had the best selection and I was speaking to a real, verified agent within minutes of signing up.",
+    avatar:
+      "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=200&q=80",
+    rating: 5,
+    quote:
+      "I relocated from London and needed a furnished apartment fast. WaziRent had the best selection and I was speaking to a real, verified agent within minutes of signing up.",
     property: "Studio Apartment · Kilimani",
   },
   // Text — bottom right (wide)
   {
-    kind:     "text",
-    name:     "Collins Odhiambo",
-    role:     "Land Buyer",
+    kind: "text",
+    name: "Collins Odhiambo",
+    role: "Land Buyer",
     location: "Milimani, Kisumu",
-    avatar:   "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80",
-    rating:   5,
-    quote:    "Found a lakeside plot with a ready title deed in Kisumu within days. The agent guided me through the whole legal process. Couldn't have done it without this platform.",
+    avatar:
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80",
+    rating: 5,
+    quote:
+      "Found a lakeside plot with a ready title deed in Kisumu within days. The agent guided me through the whole legal process. Couldn't have done it without this platform.",
     property: "1 Acre Plot · Kisumu",
   },
 ];
@@ -112,19 +122,39 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 // ─── Star rating ──────────────────────────────────────────────────────────────
 
-function Stars({ count }: { count: number }) {
+function Stars({
+  count,
+  className = "",
+  useBrandColor = false,
+}: {
+  count: number;
+  className?: string;
+  useBrandColor?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-0.5" aria-label={`${count} out of 5 stars`}>
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Star
-          key={i}
-          size={12}
-          aria-hidden="true"
-          className={i < count ? "text-[#C9A84C]" : "text-white/10"}
-          fill={i < count ? "#C9A84C" : "none"}
-          strokeWidth={1.5}
-        />
-      ))}
+    <div
+      className={`flex items-center gap-0.5 ${className}`}
+      aria-label={`${count} out of 5 stars`}
+    >
+      {Array.from({ length: 5 }).map((_, i) => {
+        const active = i < count;
+        return (
+          <Star
+            key={i}
+            size={12}
+            aria-hidden="true"
+            className={
+              active
+                ? useBrandColor
+                  ? "fill-current text-current"
+                  : "text-[#C9A84C]"
+                : "text-white/10"
+            }
+            fill={active ? (useBrandColor ? "currentColor" : "#C9A84C") : "none"}
+            strokeWidth={1.5}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -182,20 +212,17 @@ function VideoCard({
       </div>
 
       {/* Duration badge */}
-      <div className="absolute top-4 right-4 bg-[rgba(10,8,4,0.7)] backdrop-blur-sm
-                      font-sans text-[11px] text-[#8A8680] px-2.5 py-1 rounded-[3px]">
+      <div
+        className="absolute top-4 right-4 bg-[rgba(10,8,4,0.7)] backdrop-blur-sm
+                   font-sans text-[11px] text-[#8A8680] px-2.5 py-1 rounded-[3px]"
+      >
         {t.duration}
       </div>
 
       {/* Bottom info */}
       <div className="absolute bottom-0 left-0 right-0 p-5 lg:p-6">
         {/* Pull quote */}
-        {large && (
-          <p className="font-serif text-[18px] font-light text-[#F0EDE6] leading-[1.5]
-                        mb-4 italic max-w-sm">
-            &ldquo;{t.quote}&rdquo;
-          </p>
-        )}
+        {large && <p className="text-[#F0EDE6] mb-4 max-w-sm">&ldquo;{t.quote}&rdquo;</p>}
         <div className="flex items-center gap-3">
           <div>
             <div className="font-sans text-[13px] font-semibold text-[#F0EDE6] leading-none mb-0.5">
@@ -240,43 +267,30 @@ function TextCard({
           <Stars count={t.rating} />
           <Quote
             size={20}
-            className="text-[#C9A84C] opacity-30 group-hover:opacity-60 transition-opacity duration-300"
+            className="text-[#C9A84C] opacity-50 group-hover:opacity-60 transition-opacity duration-300"
             aria-hidden="true"
           />
         </div>
 
         {/* Quote */}
         <blockquote>
-          <p className="font-serif text-[16px] font-light text-[#D8D4CC] leading-[1.65] italic">
-            &ldquo;{t.quote}&rdquo;
-          </p>
+          <p className="leading-relaxed">&ldquo;{t.quote}&rdquo;</p>
         </blockquote>
       </div>
 
-      {/* Bottom: avatar + name + property */}
+      {/* Bottom: name + property */}
       <div className="flex items-center gap-3 mt-6 pt-5 border-t border-white/[0.05]">
-        <div className="relative w-9 h-9 rounded-full overflow-hidden shrink-0
-                        border border-[rgba(201,168,76,0.2)]">
-          <Image
-            src={t.avatar}
-            alt={t.name}
-            fill
-            className="object-cover object-top"
-            sizes="36px"
-          />
-        </div>
         <div>
-          <div className="font-sans text-[13px] font-semibold text-[#E8E4DC] leading-none mb-0.5">
+          <div className="font-sans text-[13px] font-semibold text-[#4b4b4b] leading-none mb-0.5">
             {t.name}
-          </div>
-          <div className="font-sans text-[11px] text-[#5A5750]">
-            {t.role} · {t.location}
           </div>
         </div>
         <div className="ml-auto">
-          <span className="font-sans text-[10px] tracking-[0.08em] text-[#5A5750]
-                           bg-white/[0.04] border border-white/[0.06]
-                           px-2 py-1 rounded-[2px] whitespace-nowrap">
+          <span
+            className="font-sans text-[10px] tracking-[0.08em] text-[#5A5750]
+                       bg-white/[0.04] border border-white/[0.06]
+                       px-2 py-1 rounded-[2px] whitespace-nowrap"
+          >
             {t.property}
           </span>
         </div>
@@ -288,15 +302,15 @@ function TextCard({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function TestimonialsSection() {
-  const ref    = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
 
   const video1 = TESTIMONIALS[0] as VideoTestimonial;
-  const text1  = TESTIMONIALS[1] as TextTestimonial;
-  const text2  = TESTIMONIALS[2] as TextTestimonial;
+  const text1 = TESTIMONIALS[1] as TextTestimonial;
+  const text2 = TESTIMONIALS[2] as TextTestimonial;
   const video2 = TESTIMONIALS[3] as VideoTestimonial;
-  const text3  = TESTIMONIALS[4] as TextTestimonial;
-  const text4  = TESTIMONIALS[5] as TextTestimonial;
+  const text3 = TESTIMONIALS[4] as TextTestimonial;
+  const text4 = TESTIMONIALS[5] as TextTestimonial;
 
   return (
     <section
@@ -304,8 +318,7 @@ export default function TestimonialsSection() {
       aria-labelledby="testimonials-heading"
       className="py-24 overflow-hidden"
     >
-      <div className=" mx-auto">
-
+      <Container className="mx-auto">
         {/* ── Header ── */}
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -316,18 +329,19 @@ export default function TestimonialsSection() {
         >
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <span className="w-8 h-px bg-[#C9A84C]" />
-              <span className="font-sans text-[11px] font-medium tracking-[0.22em] uppercase text-[#C9A84C]">
-               Don't Just hear from us
+              <span className="w-8 h-px bg-gold" />
+              <span className="font-sans text-[11px] font-medium tracking-[0.22em] uppercase text-gold-ink">
+                Don&apos;t Just hear from us
               </span>
             </div>
             <h2
               id="testimonials-heading"
-               className="font-serif font-light text-[#F0EDE6] leading-[1.08]
-                         text-3xl md:text-4xl lg:text-[46px] max-w-2xl mx-auto uppercase" 
+              className="font-serif leading-[1.08]
+                         text-3xl md:text-4xl max-w-2xl mx-auto uppercase"
             >
-              Hear from people who<br />
-              <em className="text-gold-shimmer not-italic">found home here</em>
+              Hear from people who
+              <br />
+              <em className="not-italic">found homes here</em>
             </h2>
           </div>
 
@@ -339,13 +353,21 @@ export default function TestimonialsSection() {
             className="flex flex-col items-start sm:items-end gap-1 shrink-0 mb-1"
           >
             <div className="flex items-center gap-2">
-              <span className={`${playfair.className}  text-4xl font-medium text-[#F0EDE6] leading-none`}>
+              <span
+                className={`${playfair.className} text-4xl font-medium text-brand leading-none`}
+              >
                 4.9
               </span>
               <div className="flex flex-col gap-1">
-                <Stars count={5} />
+                <span className="text-brand">
+                  <Stars
+                    count={5}
+                    useBrandColor
+                    className="[&_svg]:w-4 [&_svg]:h-4"
+                  />
+                </span>
                 <span className="font-sans text-[11px] p-text">
-                  from 700+ reviews
+                  from 250+ reviews
                 </span>
               </div>
             </div>
@@ -354,7 +376,6 @@ export default function TestimonialsSection() {
 
         {/* ── Bento grid ── */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 auto-rows-auto">
-
           {/* Row 1 */}
 
           {/* Large video — spans 5 cols, 2 rows tall */}
@@ -411,19 +432,21 @@ export default function TestimonialsSection() {
                        hover:border-[rgba(201,168,76,0.2)] transition-colors duration-300"
           >
             <div className="flex items-center gap-3 mb-6">
-              <span className="w-6 h-px bg-[#C9A84C]" />
-              <span className="font-sans text-[10px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">
+              <span className="w-6 h-px bg-brand" />
+              <span className="font-sans text-[10px] font-medium tracking-[0.2em] uppercase text-brand">
                 By the Numbers
               </span>
             </div>
             <div className="grid grid-cols-3 gap-6">
               {[
                 { value: "98%", label: "Client satisfaction rate" },
-                { value: "11K+", label: "Verified reviews left" },
-                { value: "4.9",  label: "Average star rating" },
+                { value: "75+", label: "Verified reviews" },
+                { value: "4.8", label: "Average star rating" },
               ].map(({ value, label }) => (
                 <div key={label}>
-                  <div className={`${playfair.className} text-[32px] font-medium text-[#C9A84C] leading-none mb-1.5`}>
+                  <div
+                    className={`${playfair.className} text-[32px] font-medium text-brand leading-none mb-1.5`}
+                  >
                     {value}
                   </div>
                   <div className="font-sans text-[11px] text-[#5A5750] leading-snug">
@@ -433,10 +456,10 @@ export default function TestimonialsSection() {
               ))}
             </div>
           </motion.div>
-
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
+
 

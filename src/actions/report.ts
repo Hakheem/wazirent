@@ -16,25 +16,31 @@ export type ReportPayload = z.infer<typeof ReportSchema>;
 
 export async function createReport(payload: ReportPayload) {
   const validation = ReportSchema.safeParse(payload);
-  if (!validation.success)
+  if (!validation.success) {
     return { ok: false, error: validation.error.issues[0].message };
+  }
 
   const session = await auth.api
     .getSession({ headers: await headers() })
     .catch(() => null);
+
+  const reporterId = session?.user?.id;
+  if (!reporterId) {
+    return { ok: false, status: 401, error: "You must be signed in to report a listing." };
+  }
+
   try {
     const rec = await prisma.report.create({
       data: {
         listingId: payload.listingId,
         reason: sanitizeText(payload.reason) ?? payload.reason,
         message: sanitizeText(payload.message) ?? null,
-        reporterId: session?.user?.id ?? null,
+        reporterId,
       },
     });
 
-    // Log notification for admins — production could send email or Slack
     console.log(
-      `[Report] New report ${rec.id} on listing ${payload.listingId} by ${rec.reporterId}`,
+      `[Report] New report ${rec.id} on listing ${payload.listingId} by ${reporterId}`,
     );
 
     return { ok: true };
@@ -47,9 +53,9 @@ export async function createReport(payload: ReportPayload) {
 export async function getReports() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { ok: false, error: "Unauthorized", reports: [] };
-  // only admins can access for now
-  if ((session.user as any).role !== "ADMIN")
+  if ((session.user as { role?: string }).role !== "ADMIN") {
     return { ok: false, error: "Permission denied", reports: [] };
+  }
 
   const reports = await prisma.report.findMany({
     orderBy: { createdAt: "desc" },
@@ -68,8 +74,9 @@ export async function updateReportStatus(
 ) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { ok: false, error: "Unauthorized" };
-  if ((session.user as any).role !== "ADMIN")
+  if ((session.user as { role?: string }).role !== "ADMIN") {
     return { ok: false, error: "Permission denied" };
+  }
 
   try {
     await prisma.report.update({

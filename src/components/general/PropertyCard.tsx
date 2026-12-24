@@ -13,15 +13,6 @@ function formatPrice(price: number): string {
   return `KES ${price.toLocaleString("en-KE")}`;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
 /** Accepts a Date or an ISO string. */
 function isFeaturedActive(
   featuredUntil: Date | string | null | undefined,
@@ -51,8 +42,6 @@ export default function PropertyCard({
   const featured = isFeaturedActive(listing.featuredUntil, now);
   const typeLabel = LISTING_TYPE_LABELS[listing.type] ?? listing.type;
   const imageSrc = listing.images?.[0] ?? "/placeholder-property.jpg";
-  const agentName =
-    listing.agent?.agencyName ?? listing.agent?.name ?? "WaziRent Agent";
   const daysAgo = Math.floor(
     (now - new Date(listing.createdAt).getTime()) / 86_400_000,
   );
@@ -66,13 +55,13 @@ export default function PropertyCard({
 
   return (
     <article
-      className={`group flex h-full flex-col rounded-2xl border bg-surface p-2 text-left shadow-card transition-shadow duration-300 hover:shadow-lift ${
+      className={`group flex h-full flex-col rounded-xl border bg-surface p-2 text-left transition-shadow duration-300 hover:shadow-md ${
         featured ? "border-gold" : "border-line"
       }`}
     >
       <div className="relative">
         <div
-          className={`relative overflow-hidden rounded-xl bg-sunken ${
+          className={`relative overflow-hidden rounded-lg bg-sunken ${
             compact
               ? "aspect-[16/10] [@media(max-height:760px)]:aspect-[16/7]"
               : "aspect-[4/3]"
@@ -100,12 +89,12 @@ export default function PropertyCard({
               New
             </span>
           )}
-          {featured && (
+          {/* {featured && (
             <span className="flex items-center gap-1 rounded-md bg-ink px-2.5 py-1 font-sans text-xs font-semibold text-gold-light">
               <Star size={11} className="fill-current" />
               Featured
             </span>
-          )}
+          )} */}
         </div>
 
         <div className="absolute right-2.5 top-2.5">
@@ -113,70 +102,57 @@ export default function PropertyCard({
         </div>
       </div>
 
-      <div className="flex-1 px-2.5 pb-3 pt-3">
-        <p className="flex flex-wrap items-baseline gap-x-1.5 font-sans">
-          <span className="text-xl font-semibold leading-tight text-ink">
-            {formatPrice(Number(listing.price))}
-          </span>
-          {listing.priceNote && (
-            <span className="text-xs text-ink-muted">{listing.priceNote}</span>
-          )}
-        </p>
-        <h3 className="mt-1 line-clamp-1 font-sans text-[15px] font-medium text-ink">
-          <Link
-            href={href}
-            className="text-ink no-underline hover:text-gold-ink"
-          >
+      <div className="flex-1 px-2.5 py-3">
+        <h3 className="line-clamp-1 font-sans text-lg font-semibold leading-snug text-ink">
+          <Link href={href} className="text-ink no-underline hover:text-gold-ink">
             {listing.title}
           </Link>
         </h3>
-        <p className="line-clamp-1 font-sans text-sm text-ink-muted">
-          {listing.city}, {listing.county}
+
+        <p className="mt-1 flex items-center gap-1 line-clamp-1 font-sans text-xs text-ink-muted">
+          <span className="truncate">
+            {listing.city}, {listing.county}
+          </span>
         </p>
 
+        {/* Single-line swipeable specs row on phones */}
         {specs.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {specs.map((s) => (
-              <li
-                key={s}
-                className="rounded-md bg-sunken px-2.5 py-1 font-sans text-xs font-semibold text-ink-soft"
-              >
-                {s}
+          <ul className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap font-sans text-xs font-medium text-ink-soft [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {specs.map((s, index) => (
+              <li key={s} className="flex shrink-0 items-center gap-2">
+                {index > 0 && (
+                  <span className="text-ink-faint" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                <span>{s}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="mx-2.5 flex items-center justify-between gap-3 border-t border-line pb-1 pt-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gold-soft font-sans text-xs font-bold text-gold-ink">
-            {listing.agent?.image ? (
-              <Image
-                src={listing.agent.image}
-                alt=""
-                width={36}
-                height={36}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              getInitials(agentName)
-            )}
-          </div>
-          <span className="truncate font-sans text-[13px] font-medium text-ink">
-            {agentName}
+      <div className="mx-2.5 flex flex-col items-stretch justify-between gap-2.5 border-t border-line pb-1 pt-3 md:flex-row md:items-center">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-sans">
+          <span className="text-xl font-bold leading-tight tracking-tight text-ink">
+            {formatPrice(Number(listing.price))}
           </span>
-        </div>
+          {listing.priceNote && (
+            <span className="text-xs text-ink-muted">{listing.priceNote}</span>
+          )}
+        </p>
 
         <Link
           href={href}
-          aria-label={`View ${listing.title}`}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg bg-ink px-4 py-2.5 font-sans text-[13px] font-semibold text-white no-underline transition-colors hover:bg-ink-soft"
+          aria-label={`View details for ${listing.title}`}
+          className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-ink px-4 py-2.5 font-sans text-[13px] font-semibold text-white no-underline transition-colors hover:bg-ink-soft md:w-auto"
         >
-          View home
+          View details
           <ArrowUpRight size={14} />
         </Link>
       </div>
     </article>
   );
 }
+
+

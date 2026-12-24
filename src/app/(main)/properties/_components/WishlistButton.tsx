@@ -6,15 +6,18 @@ import { Heart } from "lucide-react";
 import { useWishlistStore } from "@/store/wishlistStore";
 
 interface WishlistButtonProps {
-  id:        string;
+  id: string;
   className?: string;
 }
 
 export default function WishlistButton({ id, className = "" }: WishlistButtonProps) {
   const [mounted, setMounted] = useState(false);
-  const { has, toggle }       = useWishlistStore();
+  const { has, toggle } = useWishlistStore();
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const isWished = mounted && has(id);
 
@@ -22,23 +25,24 @@ export default function WishlistButton({ id, className = "" }: WishlistButtonPro
     <motion.button
       type="button"
       aria-label={isWished ? "Remove from wishlist" : "Save to wishlist"}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggle(id); }}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.85 }}
-      className={`w-9 h-9 rounded-full bg-[#1E1E1E]/40 backdrop-blur-md border border-white/10
-                  flex items-center justify-center cursor-pointer
-                  hover:bg-black/40 transition-all duration-300 group/heart ${className}`}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggle(id);
+      }}
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.9 }}
+      className={`group/heart flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-line bg-surface/90 shadow-xs backdrop-blur-md transition-colors hover:border-gold-ink ${className}`}
     >
       <Heart
         size={16}
-        strokeWidth={isWished ? 2 : 1.8}
-        className={`transition-all duration-300 ${
+        strokeWidth={isWished ? 2 : 1.75}
+        className={`transition-colors ${
           isWished
-            ? "fill-[#C9A84C] text-[#C9A84C] scale-105"
-            : "text-white/70 group-hover/heart:text-[#C9A84C]"
+            ? "fill-gold-ink text-gold-ink"
+            : "text-ink-muted group-hover/heart:text-gold-ink"
         }`}
       />
     </motion.button>
   );
 }
-

@@ -1,4 +1,4 @@
-import { Check, Zap, Building2, Star, Shield, Clock } from "lucide-react";
+import { Check, Zap, Building2, Star, Shield, Clock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -18,7 +18,8 @@ import FAQ from "@/components/general/FAQ";
 
 export const metadata: Metadata = {
   title: "Pricing | WaziRent — Simple, Transparent Plans",
-  description: "Choose the perfect plan for your property needs. From individual landlords to professional agents, we have you covered.",
+  description:
+    "Choose the perfect plan for your property needs. From individual landlords to professional agents, we have you covered.",
 };
 
 const PLANS = [
@@ -28,14 +29,13 @@ const PLANS = [
     description: "Perfect for individual landlords and small property owners.",
     price: 3600,
     badge: null,
-    icon: Building2,
     features: [
-      "Up to 40 active listings",
+      "Up to 15 active listings",
       "Basic property analytics",
       "Tenant enquiry management",
       "Standard listing visibility",
       "Email support (24h response)",
-      "Photo uploads (up to 10/listing)",
+      "Photo uploads",
       "Basic insights dashboard",
     ],
     cta: "Get Started",
@@ -47,18 +47,15 @@ const PLANS = [
     description: "For agents and landlords who want maximum exposure and tools.",
     price: 4860,
     badge: "Most Popular",
-    icon: Zap,
     features: [
-      "Up to 100 active listings",
+      "Up to 40 active listings",
       "Advanced analytics & insights",
-      "Priority enquiry management",
       "Priority listing placement",
       "Priority 24/7 chat support",
-      "Photo uploads (up to 30/listing)",
+      "HD Photo uploads",
       "Featured listing add-on access",
       "Verified landlord badge",
       "CSV export of enquiries",
-      "API access for integrations",
     ],
     cta: "Go Pro",
     isPro: true,
@@ -66,11 +63,11 @@ const PLANS = [
 ];
 
 const FEATURED_INFO = {
-  price: 125,
+  price: 150,
   duration: 7,
   perks: [
-    "Highlighted in search results with gold border",
-    "Featured on homepage carousel",
+    "Highlighted in search results",
+    "Featured on homepage",
     "Bold listing card with 'Featured' badge",
     "Push notifications to interested tenants",
     "3× more views on average",
@@ -91,87 +88,70 @@ export default async function PricingPage() {
   const isBlockedUser = !!session && role === "USER";
 
   return (
-    <main className="min-h-screen bg-[#0F0F0F] text-[#F0EDE6] font-sans">
-      
+    <main className="min-h-screen bg-paper font-sans text-ink">
       {/* Hero Section */}
-      <section className="pt-32 pb-20  text-center relative overflow-hidden">
-        {/* Background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#C9A84C]/5 via-transparent to-transparent" />
-        
-        <div className="relative z-10 max-w-3xl mx-auto">
-          <Badge 
-            variant="outline" 
-            className="mb-6 border-[#C9A84C]/20 text-[#C9A84C] bg-[#C9A84C]/5 px-4 py-1.5 text-xs uppercase tracking-wider"
-          >
-            Simple, transparent pricing
-          </Badge>
-          
-          <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-6">
+      <section className="relative overflow-hidden pb-16 pt-32 text-center">
+        <div className="relative z-10 mx-auto max-w-3xl px-4">
+          <h1 className="mb-6 font-serif text-4xl tracking-tight text-ink md:text-5xl lg:text-6xl">
             List smarter.{" "}
-            <span className="text-[#C9A84C] italic">Rent faster.</span>
+            <span className="italic text-gold-ink">Rent faster.</span>
           </h1>
-          
-          <p className="text-lg text-[#8A8680] max-w-xl mx-auto leading-relaxed">
+
+          <p className="mx-auto max-w-xl text-lg leading-relaxed text-ink-muted">
             Choose the plan that fits your needs. No hidden fees, cancel anytime.
           </p>
 
           {/* Warn standard users they need an agent account */}
           {isBlockedUser && (
-            <div className="mt-8 inline-flex items-center gap-3 bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-5 py-3 rounded-lg text-sm">
-              <Shield className="w-4 h-4 shrink-0" />
-              <span>These plans are for agents and landlords. Upgrade your account type to subscribe.</span>
+            <div className="mt-8 inline-flex items-center gap-3 rounded-lg border border-gold-line bg-gold-soft px-5 py-3 text-sm text-gold-ink">
+              <Shield className="h-4 w-4 shrink-0" />
+              <span>
+                These plans are for agents and landlords. Upgrade your account
+                type to subscribe.
+              </span>
             </div>
           )}
         </div>
       </section>
 
       {/* Plan Cards */}
-      <section className="py-16  max-w-6xl mx-auto">
-        <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
+      <section className="mx-auto max-w-6xl px-4 py-12">
+        <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
           {PLANS.map((plan) => {
-            const Icon = plan.icon;
             const href = getPlanHref(plan.id);
             return (
               <Card
                 key={plan.id}
                 className={cn(
-                  "relative flex flex-col border transition-all duration-300 bg-[#141414]",
-                  plan.isPro 
-                    ? "border-[#C9A84C] shadow-2xl shadow-[#C9A84C]/10 scale-[1.02]" 
-                    : "border-white/5 hover:border-[#C9A84C]/30"
+                  "relative flex flex-col border bg-surface text-ink transition-all duration-300",
+                  plan.isPro
+                    ? "scale-[1.02] border-gold shadow-lift"
+                    : "border-line shadow-card hover:border-line-strong",
                 )}
               >
                 {plan.badge && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-                    <Badge className="bg-[#C9A84C] text-[#0F0F0F] border-0 px-4 py-1 text-xs font-semibold shadow-lg">
+                  <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2">
+                    <Badge className="border border-brand-hover bg-brand px-4 py-1 text-xs font-semibold text-white shadow-card">
                       {plan.badge}
                     </Badge>
                   </div>
                 )}
-                
+
                 <CardHeader className="pb-4">
-                  <div className={cn(
-                    "w-12 h-12 rounded-lg flex items-center justify-center mb-4 transition-all duration-300",
-                    plan.isPro 
-                      ? "bg-[#C9A84C] text-[#0F0F0F]" 
-                      : "bg-white/5 text-[#8A8680]"
-                  )}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  
-                  <CardTitle className="font-serif text-2xl text-[#F0EDE6]">
+
+                  <CardTitle className="font-medium text-2xl text-ink">
                     {plan.name}
                   </CardTitle>
-                  
-                  <CardDescription className="text-[#8A8680] text-sm">
+
+                  <CardDescription className="text-sm text-ink-muted">
                     {plan.description}
                   </CardDescription>
-                  
+
                   <div className="pt-4">
-                    <span className="font-serif text-4xl text-[#F0EDE6]">
+                    <span className="font-semibold text-4xl text-ink">
                       KES {plan.price.toLocaleString()}
                     </span>
-                    <span className="text-[#8A8680] text-sm ml-2">/month</span>
+                    <span className="ml-2 text-sm text-ink-muted">/month</span>
                   </div>
                 </CardHeader>
 
@@ -179,11 +159,17 @@ export default async function PricingPage() {
                   <ul className="space-y-3">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2.5 text-sm">
-                        <Check className={cn(
-                          "w-4 h-4 mt-0.5 shrink-0",
-                          plan.isPro ? "text-[#C9A84C]" : "text-[#5A5750]"
-                        )} />
-                        <span className={plan.isPro ? "text-[#F0EDE6]" : "text-[#8A8680]"}>
+                        <Check
+                          className={cn(
+                            "mt-0.5 h-4 w-4 shrink-0",
+                            plan.isPro ? "text-gold-ink" : "text-ink-faint",
+                          )}
+                        />
+                        <span
+                          className={
+                            plan.isPro ? "text-ink" : "text-ink-soft"
+                          }
+                        >
                           {f}
                         </span>
                       </li>
@@ -193,9 +179,9 @@ export default async function PricingPage() {
 
                 <CardFooter className="pt-6">
                   {isBlockedUser ? (
-                    <Button 
-                      variant="outline" 
-                      className="w-full border-white/10 text-[#8A8680] cursor-not-allowed"
+                    <Button
+                      variant="outline"
+                      className="w-full cursor-not-allowed border-line bg-sunken text-ink-muted"
                       size="lg"
                       disabled
                     >
@@ -207,9 +193,9 @@ export default async function PricingPage() {
                       variant={plan.isPro ? "default" : "outline"}
                       className={cn(
                         "w-full transition-all duration-300",
-                        plan.isPro 
-                          ? "bg-[#C9A84C] hover:bg-[#E2C47A] text-[#0F0F0F]" 
-                          : "border-white/10 text-[#F0EDE6] hover:bg-white/5 hover:border-[#C9A84C]/30"
+                        plan.isPro
+                          ? "bg-brand text-white hover:bg-brand-hover"
+                          : "border-line bg-surface text-ink hover:text-foreground hover:border-line-strong ",
                       )}
                       size="lg"
                     >
@@ -221,9 +207,9 @@ export default async function PricingPage() {
                       variant={plan.isPro ? "default" : "outline"}
                       className={cn(
                         "w-full",
-                        plan.isPro 
-                          ? "bg-[#C9A84C] hover:bg-[#E2C47A] text-[#0F0F0F]" 
-                          : "border-white/10 text-[#F0EDE6] hover:bg-white/5"
+                        plan.isPro
+                          ? "bg-brand text-white hover:bg-brand-hover"
+                          : "border-line bg-surface text-ink hover:bg-sunken",
                       )}
                       size="lg"
                     >
@@ -236,47 +222,53 @@ export default async function PricingPage() {
           })}
         </div>
 
-        <div className="flex items-center justify-center gap-2 mt-8 text-sm text-[#8A8680]">
-          <Clock className="w-4 h-4" />
-          <span>All plans include a 21-day free trial. No credit card required to start.</span>
+        <div className="mt-8 flex items-center justify-center gap-2 text-sm text-ink-muted">
+          <Clock className="h-4 w-4" />
+          <span>
+            All plans include a 21-day free trial. No credit card required to
+            start.
+          </span>
         </div>
       </section>
 
       {/* Featured Listings Add-on */}
-      <section className="py-20  bg-[#0A0A0A] border-t border-white/5">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 px-4 py-1.5 rounded-full text-xs font-medium mb-4">
-              <Star className="w-3.5 h-3.5 fill-yellow-500" />
-              Featured Listings Add-on
-            </div>
-            <h2 className="font-serif text-3xl md:text-4xl text-[#F0EDE6] mb-3">
+      <section className="border-t border-white/5 bg-[#0A0A0A] py-20">
+        <div className="mx-auto max-w-4xl px-4">
+          <div className="mb-8 text-center">
+            
+            <h2 className="mb-3 font-serif text-3xl text-[#F0EDE6] md:text-4xl">
               Stand out from the crowd
             </h2>
-            <p className="text-[#8A8680] max-w-2xl mx-auto">
-              Boost any individual listing to the top of search results for {FEATURED_INFO.duration} days.
-              Available to all subscribers — no plan upgrade needed.
+            <p className="mx-auto max-w-2xl text-[#8A8680]">
+              Boost any individual listing to the top of search results for{" "}
+              {FEATURED_INFO.duration} days. Available to all subscribers, no
+              plan upgrade needed.
             </p>
           </div>
 
           <Card className="border border-yellow-500/20 bg-[#141414]">
             <CardContent className="p-6 md:p-8">
-              <div className="flex flex-col md:flex-row items-center gap-8">
-                <div className="text-center md:text-left md:flex-1">
-                  <div className="flex items-baseline gap-1 justify-center md:justify-start mb-2">
-                    <span className="font-serif text-5xl text-[#F0EDE6]">KES {FEATURED_INFO.price}</span>
-                    <span className="text-[#8A8680]">/ {FEATURED_INFO.duration} days</span>
+              <div className="flex flex-col items-center gap-8 md:flex-row">
+                <div className="text-center md:flex-1 md:text-left">
+                  <div className="mb-2 flex items-baseline justify-center gap-1 md:justify-start">
+                    <span className="font-serif text-5xl text-[#F0EDE6]">
+                      KES {FEATURED_INFO.price}
+                    </span>
+                    <span className="text-[#8A8680]">
+                      / {FEATURED_INFO.duration} days
+                    </span>
                   </div>
                   <p className="text-sm text-[#8A8680]">
-                    One-time payment per listing. Automatically expires after {FEATURED_INFO.duration} days.
+                    One-time payment per listing. Automatically expires after{" "}
+                    {FEATURED_INFO.duration} days.
                   </p>
                 </div>
-                
+
                 <div className="md:flex-1">
                   <ul className="space-y-2.5">
                     {FEATURED_INFO.perks.map((perk) => (
                       <li key={perk} className="flex items-center gap-2.5 text-sm">
-                        <Star className="w-4 h-4 text-yellow-500 fill-yellow-500 shrink-0" />
+                        <Star className="h-4 w-4 shrink-0 fill-yellow-500 text-yellow-500" />
                         <span className="text-[#E0DDD6]">{perk}</span>
                       </li>
                     ))}
@@ -289,16 +281,10 @@ export default async function PricingPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-20  max-w-3xl mx-auto">
-        <div className="text-center mb-12">
-          <Badge 
-            variant="outline" 
-            className="mb-4 border-[#C9A84C]/20 text-[#C9A84C] bg-[#C9A84C]/5"
-          >
-            Common Questions
-          </Badge>
-          <h2 className="font-serif text-3xl md:text-4xl text-[#F0EDE6]">
-            Everything you need to know
+      <section className="mx-auto max-w-3xl px-4 py-20">
+        <div className="mb-12 text-center">
+          <h2 className="font-serif text-3xl text-ink md:text-4xl">
+            Frequently Asked Questions
           </h2>
         </div>
 
@@ -306,29 +292,34 @@ export default async function PricingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20  border-t border-white/5 bg-gradient-to-b from-transparent to-[#C9A84C]/5">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="font-serif text-3xl md:text-4xl text-[#F0EDE6] mb-4">
+      <section className="px-4 pb-24 pt-6">
+        <div className="mx-auto max-w-5xl rounded-3xl border border-gold-line/60 bg-ink px-6 py-14 text-center text-surface shadow-pop sm:px-12 md:py-16">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/15 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-light">
+            Start Publishing
+          </span>
+          <h2 className="mb-4 font-serif text-3xl text-white md:text-4xl lg:text-5xl">
             Ready to start listing?
           </h2>
-          <p className="text-[#8A8680] mb-8">
-            Join hundreds of agents and landlords already using WaziRent.
+          <p className="mx-auto mb-8 max-w-xl text-base leading-relaxed text-surface/80 sm:text-lg">
+            Join agents and landlords already using WaziRent with a
+            21-day free trial.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button 
+          <div className="flex flex-col justify-center gap-4 sm:flex-row">
+            <Button
               asChild
               size="lg"
-              className="bg-[#C9A84C] hover:bg-[#E2C47A] text-[#0F0F0F] px-8"
+              className="h-12 bg-gold px-8 font-semibold text-ink hover:bg-gold-light"
             >
               <Link href={session ? "/dashboard/subscription" : "/sign-up"}>
                 {session ? "View Dashboard" : "Get Started"}
+                <ArrowRight className="ml-1.5 h-4 w-4" />
               </Link>
             </Button>
-            <Button 
+            <Button
               asChild
               variant="outline"
               size="lg"
-              className="border-white/10 text-[#F0EDE6] hover:bg-white/5 hover:border-[#C9A84C]/30"
+              className="h-12 border-surface/25 bg-transparent px-7 text-white hover:border-gold/60 hover:bg-white/10 hover:text-gold-light"
             >
               <Link href="/contact">Contact Sales</Link>
             </Button>
@@ -338,4 +329,5 @@ export default async function PricingPage() {
     </main>
   );
 }
+
 

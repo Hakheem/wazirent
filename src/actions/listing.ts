@@ -416,6 +416,40 @@ export async function featureListing(
   }
 }
 
+
+export async function getRandomNonFeaturedListings(
+  limit = 8,
+): Promise<ListingWithAgent[]> {
+  try {
+    const now = new Date();
+    const raw = await prisma.listing.findMany({
+      where: {
+        status: "ACTIVE",
+        OR: [
+          { featuredUntil: null },
+          { featuredUntil: { lte: now } },
+        ],
+      },
+      include: { agent: { select: AGENT_SELECT } },
+    });
+
+    // Fisher-Yates shuffle for a fresh random order on every refresh
+    for (let i = raw.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [raw[i], raw[j]] = [raw[j], raw[i]];
+    }
+
+    return raw.slice(0, limit).map(serializeListing);
+  } catch (error) {
+    console.error("Error in getRandomNonFeaturedListings:", error);
+    return [];
+  }
+}
+
+
+
+
+
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export async function getAgentListings() {

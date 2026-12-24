@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { ArrowRight, Search, Heart, ShieldCheck, Zap, TrendingUp, Users, Star } from "lucide-react";
+import Container from "../layout/Container";
+
 
 
 const TENANT_CARDS = [
   {
     Icon:        Search,
     title:       "Find Faster",
-    description: "Smart filters cut through thousands of listings in seconds. Search by neighbourhood, commute, school district, or lifestyle — and only see what's actually available.",
+    description: "Smart filters cut through thousands of listings in seconds. Search by neighbourhood, commute, school district, or lifestyle, and only see what's actually available.",
   },
   {
     Icon:        Heart,
@@ -34,12 +36,12 @@ const AGENT_CARDS = [
   {
     Icon:        TrendingUp,
     title:       "More Visibility",
-    description: "Your listings reach thousands of active property seekers across Kenya and East Africa — buyers who are ready, not just browsing.",
+    description: "Your listings reach thousands of active property seekers across Kenya and East Africa, buyers who are ready, not just browsing.",
   },
   {
     Icon:        Users,
     title:       "Build Your Brand",
-    description: "A verified agent profile, real client reviews, and a portfolio of listings — everything you need to stand out in a crowded market.",
+    description: "A verified agent profile, real client reviews, and a portfolio of listings, everything you need to stand out in a crowded market.",
   },
 ];
 
@@ -89,7 +91,7 @@ function ValueCard({
       <h3 className="font-sans text-[15px] font-semibold h-text mb-2 tracking-tight">
         {title}
       </h3>
-      <p className="font-sans text-[13px] font-light p-text leading-[1.75]">
+      <p className="font-sans text-[13px] text-[#4b4b4b] leading-[1.75]">
         {description}
       </p>
     </motion.div>
@@ -105,13 +107,13 @@ function VerticalCarousel() {
 
       {/* Top fade */}
       <div
-        className="absolute top-0 left-0 right-0 h-20 z-[2] pointer-events-none"
-        style={{ background: "linear-gradient(to bottom, #141414 0%, transparent 100%)" }}
+        className="absolute top-0 left-0 right-0 h-12 z-[2] pointer-events-none"
+        style={{ background: "linear-gradient(to bottom, #FAF9F6 0%, transparent 100%)" }}
       />
       {/* Bottom fade */}
       <div
-        className="absolute bottom-0 left-0 right-0 h-20 z-[2] pointer-events-none"
-        style={{ background: "linear-gradient(to top, #141414 0%, transparent 100%)" }}
+        className="absolute bottom-0 left-0 right-0 h-12 z-[2] pointer-events-none"
+        style={{ background: "linear-gradient(to top, #FAF9F6 0%, transparent 100%)" }}
       />
 
       {/* Scrolling track */}
@@ -122,9 +124,9 @@ function VerticalCarousel() {
         {items.map((img, i) => (
           <div
             key={i}
-            className="relative overflow-hidden rounded-md shrink-0
+            className="relative overflow-hidden shrink-0
                      transition-all duration-500 cursor-pointer"
-            style={{ height: "180px" }}
+            style={{ height: "200px" }}
           >
             <Image
               src={img.src}
@@ -133,7 +135,7 @@ function VerticalCarousel() {
               className="object-cover"
               sizes="25vw"
             />
-            <div className="absolute inset-0 bg-[#0F0F0F]/30 hover:bg-transparent transition-colors duration-500" />
+            <div className="absolute inset-0 bg-[#0F0F0F]/20 hover:bg-transparent transition-colors duration-500" />
           </div>
         ))}
       </div>
@@ -159,7 +161,7 @@ export default function ValueProposition() {
       aria-labelledby="value-prop-heading"
       className=" py-24 overflow-hidden"
     >
-      <div className=" mx-auto">
+      <Container className='mx-auto'  >
 
         {/* ── Header ── */}
         <motion.div
@@ -170,17 +172,11 @@ export default function ValueProposition() {
                      gap-6 mb-14 border-t border-white/[0.06] pt-12"
         >
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-8 h-px bg-[#C9A84C]" />
-              <span className="font-sans text-[11px] font-medium tracking-[0.22em] uppercase text-[#C9A84C]">
-                Platform Value
-              </span>
-            </div>
             <h2
               id="value-prop-heading"
-              className="font-serif font-light text-[#F0EDE6] leading-[1.08] text-3xl md:text-4xl lg:text-[46px] max-w-2xl mx-auto uppercase">
+              className="font-serif leading-[1.08] text-3xl md:text-4xl max-w-2xl mx-auto uppercase">
               Unlock more value<br />
-              <em className="text-gold-shimmer not-italic">with WaziRent</em>
+              <em className=" not-italic">with WaziRent</em>
             </h2>
 
              
@@ -190,7 +186,7 @@ export default function ValueProposition() {
             href="/properties"
             className="w-fit inline-flex items-center gap-2 px-6 py-3
                        bg-[#C9A84C] text-[#0F0F0F] font-sans text-[13px]
-                       font-semibold tracking-[0.04em] rounded-[4px] no-underline
+                       font-semibold tracking-[0.04em] rounded-md no-underline
                        hover:bg-[#E2C47A] transition-colors duration-200 shrink-0 mb-1"
           >
             Explore Properties
@@ -213,7 +209,7 @@ export default function ValueProposition() {
               className="flex items-center gap-2"
             >
               <Star size={12} stroke="#C9A84C" strokeWidth={2} aria-hidden="true" />
-              <span className="font-sans text-[10px] font-semibold tracking-[0.18em] uppercase text-[#C9A84C]">
+              <span className="font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
                 For Buyers &amp; Renters
               </span>
             </motion.div>
@@ -249,7 +245,7 @@ export default function ValueProposition() {
               className="flex items-center gap-2"
             >
               <Star size={12} stroke="#C9A84C" strokeWidth={2} aria-hidden="true" />
-              <span className="font-sans text-[10px] font-semibold tracking-[0.18em] uppercase text-[#C9A84C]">
+              <span className="font-sans text-[10px] font-semibold tracking-[0.18em] uppercase">
                 For Agents &amp; Owners
               </span>
             </motion.div>
@@ -268,7 +264,7 @@ export default function ValueProposition() {
 
         </div>
 
-      </div>
+      </Container>
     </section>
   );
 }

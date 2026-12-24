@@ -1,6 +1,13 @@
 import { getSiteStats, getActiveListings } from "@/actions/listing";
 import FeaturedListings from "../../components/general/FeaturedListings";
 import Hero from "@/components/general/Hero";
+import CTASection from "@/components/general/MainCTA";
+import WhyChooseUs from "@/components/general/WhyChooseUs";
+import WhatWeDo from "@/components/general/WhatWeDo";
+import HowToBuy from "@/components/general/HowToBuy";
+import ValueProposition from "@/components/general/ValueProposition";
+import TestimonialsSection from "@/components/general/Testimonial";
+import ExploreListings from "@/components/general/ExploreListings";
 
 export const dynamic = "force-dynamic";
 
@@ -23,20 +30,13 @@ export default async function Home() {
   return (
     <div className="flex flex-col bg-paper">
       <Hero stats={stats} listings={pickRandom(activeResult.listings, 5)} />
-
+      <WhatWeDo stats={stats} />
       <FeaturedListings />
-      <div className="flex flex-col gap-16 bg-[#B9431F] py-16">
-
-        </div>
-
-      {/* Add the imports back when you bring these sections in:
-      <WhyChooseUs />
-      <HowToBuy />
+       <HowToBuy />
+       <ExploreListings />
       <ValueProposition />
       <TestimonialsSection />
-      <BlogSection />
       <CTASection />
-      */}
     </div>
   );
 }

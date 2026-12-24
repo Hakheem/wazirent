@@ -5,6 +5,7 @@ import { motion, useInView, type Variants } from "framer-motion";
 import { useRef } from "react"; 
 import { Separator } from "@/components/ui/separator";
 import { Home, Twitter, Instagram, Facebook, Linkedin } from "lucide-react";
+import Image from "next/image";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -107,17 +108,19 @@ export default function Footer() {
         >
           {/* Brand */}
           <motion.div variants={colVariants} className="flex flex-col">
-            <Link href="/" aria-label="WaziRent home" className="inline-flex items-center gap-2.5 no-underline mb-5">
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                className="w-[30px] h-[30px] bg-[#C9A84C] rounded-[2px] flex items-center justify-center text-[#0F0F0F] shrink-0"
-              >
-                <Home size={14} strokeWidth={2} />
-              </motion.div>
-              <span className="font-serif text-[20px] font-medium h-text">
-                Wazi<span className="text-[#C9A84C]">Rent</span>
-              </span>
-            </Link>
+         <Link href="/" aria-label="WaziRent home" className="inline-flex items-center no-underline mb-5">
+  <span className="relative block aspect-[440/150] h-11">
+    <Image
+      src="/logo2.png"
+      alt="WaziRent"
+      fill
+      priority
+      sizes="160px"
+      className="object-cover"
+    />
+  </span>
+</Link>
+
 
             <p className="font-sans text-[14px] font-light p-text leading-[1.8] max-w-[280px] mb-5">
               East Africa&apos;s most trusted property marketplace — connecting people with the spaces they deserve.
@@ -131,7 +134,7 @@ export default function Footer() {
                 <a
                   key={href}
                   href={href}
-                  className="font-sans text-[13px] p-text no-underline
+                  className="font-sans text-[13px] p-text no-underline w-fit
                              hover:text-[#C9A84C] transition-colors duration-200"
                 >
                   {label}

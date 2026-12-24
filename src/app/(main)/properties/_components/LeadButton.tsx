@@ -8,12 +8,12 @@ import { CheckCircle, Loader2, MessageCircle } from "lucide-react";
 import { createLead } from "@/actions/leads";
 
 interface LeadButtonProps {
-  listingId:       string;
-  listingSlug:     string;
-  agentFirstName:  string;
-  isLoggedIn:      boolean;
-  initialHasLead:  boolean;
-  userRole:        string;
+  listingId: string;
+  listingSlug: string;
+  agentFirstName: string;
+  isLoggedIn: boolean;
+  initialHasLead: boolean;
+  userRole: string;
 }
 
 export default function LeadButton({
@@ -24,11 +24,10 @@ export default function LeadButton({
   initialHasLead,
   userRole,
 }: LeadButtonProps) {
-  const router    = useRouter();
+  const router = useRouter();
   const [hasLead, setHasLead] = useState(initialHasLead);
   const [loading, setLoading] = useState(false);
 
-  // Agents shouldn't see this button but handle gracefully
   const isAgent = userRole === "AGENT" || userRole === "ADMIN";
 
   async function handleClick() {
@@ -36,13 +35,10 @@ export default function LeadButton({
       router.push(`/sign-in?redirect=/properties/${listingSlug}`);
       return;
     }
-
     if (hasLead || loading || isAgent) return;
 
     setLoading(true);
-
     const result = await createLead(listingId);
-
     setLoading(false);
 
     if (!result.ok) {
@@ -63,7 +59,7 @@ export default function LeadButton({
     setHasLead(true);
     toast.success("Enquiry sent!", {
       description: `${agentFirstName} will be in touch with you soon.`,
-      duration:    5000,
+      duration: 5000,
     });
   }
 
@@ -76,15 +72,10 @@ export default function LeadButton({
           key="sent"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-center gap-2.5 w-full h-12 rounded-md font-sans text-[13px] font-semibold"
-          style={{
-            backgroundColor: "rgba(76,175,124,0.08)",
-            border:          "1px solid rgba(76,175,124,0.25)",
-            color:           "#4CAF7C",
-          }}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-600/25 bg-emerald-600/10 px-3 text-xs font-semibold text-emerald-700"
         >
-          <CheckCircle size={18} strokeWidth={1.8} />
-          Enquiry sent — {agentFirstName} will be in touch
+          <CheckCircle size={16} />
+          <span className="truncate">Enquiry sent to {agentFirstName}</span>
         </motion.div>
       ) : (
         <motion.button
@@ -92,27 +83,19 @@ export default function LeadButton({
           type="button"
           onClick={handleClick}
           disabled={loading}
-          whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.98 }}
-          className="flex items-center justify-center gap-2.5 w-full h-12 rounded-md
-                     font-sans text-[13px] font-semibold cursor-pointer
-                     bg-[#C9A84C] text-[#0F0F0F]
-                     hover:bg-[#E2C47A] transition-all duration-200
-                     disabled:opacity-70 disabled:cursor-not-allowed
-                     border-none"
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-gold px-4 text-xs font-semibold text-ink transition-colors hover:bg-gold-light disabled:opacity-60"
         >
-          {loading
-            ? <Loader2 size={15} className="animate-spin" />
-            : (
-              <>
-                <MessageCircle size={15} strokeWidth={2} />
-                {isLoggedIn ? "I want this one" : "Sign in to enquire"}
-              </>
-            )
-          }
+          {loading ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <>
+              <MessageCircle size={15} />
+              <span>{isLoggedIn ? "I want this one" : "Sign in to enquire"}</span>
+            </>
+          )}
         </motion.button>
       )}
     </AnimatePresence>
   );
 }
-

@@ -12,8 +12,15 @@ import ReportButton from "@/components/forms/ReportButton";
 import { LISTING_TYPE_LABELS } from "@/lib/listings";
 import MapView from "../_components/MapView";
 import {
-  ArrowLeft, BedDouble, Bath, Maximize2, MapPin,
-  CheckCircle, Star, Building2, User, ChevronLeft, ChevronRight,
+  ArrowLeft,
+  BedDouble,
+  Bath,
+  Maximize2,
+  MapPin,
+  CheckCircle,
+  Star,
+  Building2,
+  User,
 } from "lucide-react";
 
 function formatPrice(price: number): string {
@@ -55,311 +62,258 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
     .join("")
     .toUpperCase();
   const typeLabel = LISTING_TYPE_LABELS[listing.type] ?? listing.type;
-  const isFeatured = listing.featuredUntil && new Date(listing.featuredUntil) > new Date();
+  const isFeatured =
+    listing.featuredUntil && new Date(listing.featuredUntil) > new Date();
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F]">
-      {/* Back nav */}
-      <div className="border-b border-white/[0.06] bg-[#0C0C0C]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-3">
+    <div className="min-h-screen bg-paper pb-24 text-ink lg:pb-16">
+      {/* Breadcrumb bar */}
+      <div className="border-b border-line bg-surface/60 pt-20 lg:pt-24">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3.5 sm:px-6">
           <Link
             href="/properties"
-            className="flex items-center gap-2 font-sans text-[12px] text-[#5A5750]
-                       hover:text-[#F0EDE6] no-underline transition-colors duration-150 cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
           >
             <ArrowLeft size={14} />
             All properties
           </Link>
-          <span className="text-[#3A3A3A]">/</span>
-          <span className="font-sans text-[12px] text-[#3A3A3A] truncate max-w-[200px]">
-            {listing.title}
-          </span>
+          <span className="text-line">/</span>
+          <span className="max-w-xs truncate text-xs text-ink-muted">{listing.title}</span>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {/* Gallery — no absolute overlays on mobile anymore */}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <ImageGallery images={listing.images} title={listing.title} />
 
-        {/* Content grid */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
-          {/* ── Left: main content ──────────────────────────────────────────── */}
-          <div className="lg:col-span-2 flex flex-col gap-8">
-            {/* Title + badges */}
+        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-3">
+          {/* Main content — flat editorial sections */}
+          <div className="flex flex-col gap-8 lg:col-span-2">
             <div>
-              <div className="flex items-center gap-2 flex-wrap mb-3">
-                <span
-                  className="font-sans text-[11px] font-bold uppercase tracking-[0.12em] px-3 py-1
-                                 rounded-md bg-[#C9A84C]/90 text-[#0F0F0F]"
-                >
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-gold-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold-ink">
                   {typeLabel}
                 </span>
                 {isFeatured && (
-                  <span
-                    className="flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase
-                                   tracking-[0.08em] px-3 py-1 rounded-md text-[#0F0F0F] 
-                                   bg-gradient-to-r from-[#C9A84C] to-[#E5C76E] shadow-[0_0_15px_rgba(201,168,76,0.3)]"
-                  >
-                    <Star size={9} strokeWidth={2.5} className="fill-[#0F0F0F]" />
-                    FEATURED
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-gold px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">
+                    <Star size={10} className="fill-ink" />
+                    Featured
                   </span>
                 )}
               </div>
 
               <div className="flex items-start justify-between gap-4">
-                <h1
-                  className="font-serif text-[32px] lg:text-[38px] font-light text-[#F0EDE6]
-                               leading-tight flex-1"
-                >
+                <h1 className="font-serif text-3xl font-light leading-tight text-ink lg:text-4xl">
                   {listing.title}
                 </h1>
                 <WishlistButton id={listing.id} />
               </div>
 
-              <div className="flex items-center gap-1.5 mt-3">
-                <MapPin size={14} className="text-[#5A5750] shrink-0" />
-                <span className="font-sans text-[14px] text-[#8A8680]">
+              <div className="mt-3 flex items-center gap-1.5 text-sm text-ink-muted">
+                <MapPin size={15} className="shrink-0 text-gold-ink" />
+                <span>
                   {listing.address}, {listing.city}, {listing.county}
                 </span>
               </div>
             </div>
 
-            {/* Key stats */}
-            {(listing.beds !== null || listing.baths !== null || listing.sizeSqm !== null) && (
-              <div
-                className="flex items-center gap-6 flex-wrap p-5 rounded-[8px] w-fit bg-[#141414] border border-white/[0.06]"
-              >
+            {/* Inline specs strip (flat, hairline dividers) */}
+            {(listing.beds !== null ||
+              listing.baths !== null ||
+              listing.sizeSqm !== null) && (
+              <div className="flex flex-wrap items-center gap-6 border-y border-line py-4">
                 {listing.beds !== null && (
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-[6px] bg-[rgba(201,168,76,0.08)] flex items-center justify-center">
-                      <BedDouble size={16} strokeWidth={1.5} className="text-[#C9A84C]" />
-                    </div>
-                    <div>
-                      <p className="font-serif text-[22px] font-light text-[#F0EDE6] leading-none">
-                        {listing.beds}
-                      </p>
-                      <p className="font-sans text-[11px] text-[#5A5750] mt-0.5">Bedrooms</p>
-                    </div>
+                  <div className="flex items-center gap-2.5">
+                    <BedDouble size={17} className="text-gold-ink" />
+                    <span className=" font-medium text-ink">
+                      {listing.beds}
+                    </span>
+                    <span className="text-xs text-ink-muted">Beds</span>
                   </div>
                 )}
                 {listing.baths !== null && (
-                  <>
-                    <div className="w-px h-10 bg-white/[0.06]" />
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-[6px] bg-[rgba(201,168,76,0.08)] flex items-center justify-center">
-                        <Bath size={16} strokeWidth={1.5} className="text-[#C9A84C]" />
-                      </div>
-                      <div>
-                        <p className="font-serif text-[22px] font-light text-[#F0EDE6] leading-none">
-                          {listing.baths}
-                        </p>
-                        <p className="font-sans text-[11px] text-[#5A5750] mt-0.5">Bathrooms</p>
-                      </div>
-                    </div>
-                  </>
+                  <div className="flex items-center gap-2.5">
+                    <Bath size={17} className="text-gold-ink" />
+                    <span className="font-medium text-ink">
+                      {listing.baths}
+                    </span>
+                    <span className="text-xs text-ink-muted">Baths</span>
+                  </div>
                 )}
                 {listing.sizeSqm !== null && (
-                  <>
-                    <div className="w-px h-10 bg-white/[0.06]" />
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-[6px] bg-[rgba(201,168,76,0.08)] flex items-center justify-center">
-                        <Maximize2 size={16} strokeWidth={1.5} className="text-[#C9A84C]" />
-                      </div>
-                      <div>
-                        <p className="font-serif text-[22px] font-light text-[#F0EDE6] leading-none">
-                          {listing.sizeSqm}
-                        </p>
-                        <p className="font-sans text-[11px] text-[#5A5750] mt-0.5">Square metres</p>
-                      </div>
-                    </div>
-                  </>
+                  <div className="flex items-center gap-2.5">
+                    <Maximize2 size={17} className="text-gold-ink" />
+                    <span className=" font-medium text-ink">
+                      {listing.sizeSqm}
+                    </span>
+                    <span className="text-xs text-ink-muted">m²</span>
+                  </div>
                 )}
               </div>
             )}
 
             {/* Description */}
             <div>
-              <h2 className="font-serif text-[22px] font-light text-[#F0EDE6] mb-4">
+              <h2 className="mb-3 font-serif text-2xl font-normal text-ink">
                 About this property
               </h2>
-              <p className="font-sans text-[14px] text-[#8A8680] leading-[1.8] whitespace-pre-line">
+              <p className="whitespace-pre-line font-sans text-sm leading-[1.8] text-ink-muted">
                 {listing.description}
               </p>
             </div>
 
-            {/* Amenities */}
+            {/* Amenities (flat inline list) */}
             {listing.amenities.length > 0 && (
-              <div>
-                <h2 className="font-serif text-[22px] font-light text-[#F0EDE6] mb-4">Amenities</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              <div className="border-t border-line pt-6">
+                <h2 className="mb-3 font-serif text-2xl font-normal text-ink">Amenities</h2>
+                <div className="flex flex-wrap gap-x-12 gap-y-2 ">
                   {listing.amenities.map((a) => (
-                    <div
-                      key={a}
-                      className="flex items-center gap-2.5 p-3 rounded-[6px] bg-[#141414] border border-white/[0.06]"
-                    >
-                      <CheckCircle size={14} strokeWidth={1.5} className="text-[#C9A84C] shrink-0" />
-                      <span className="font-sans text-[12px] text-[#8A8680]">{a}</span>
+                    <div key={a} className="flex items-center gap-2 text-sm text-ink">
+                      <CheckCircle size={15} className="shrink-0 text-gold-ink" />
+                      <span>{a}</span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Map */}
-            <div>
-              <h2 className="font-serif text-[22px] font-light text-[#F0EDE6] mb-4">Location</h2>
-              <MapView county={listing.county} city={listing.city} address={listing.address} />
-              <p className="font-sans text-[11px] text-[#3A3A3A] mt-2">
+            {/* Location */}
+            <div className="border-t border-line pt-6">
+              <h2 className="mb-3 font-serif text-2xl font-normal text-ink">Location</h2>
+              <MapView
+                county={listing.county}
+                city={listing.city}
+                address={listing.address}
+              />
+              <p className="mt-2 text-xs text-ink-muted">
                 Exact address shared after enquiry.
               </p>
             </div>
           </div>
 
-          {/* ── Right: sticky sidebar ──────────────────────────────────────── */}
-          <div className="flex flex-col gap-5 lg:sticky lg:top-8 h-fit">
-            {/* Price + CTA — desktop only */}
-            <div className="hidden lg:block bg-[#141414] border border-white/[0.07] rounded-[8px] p-6">
-              <p className="font-sans text-[11px] uppercase tracking-[0.08em] text-[#5A5750] mb-1">
+          {/* Sticky sidebar — only enquiry card + agent card */}
+          <aside className="flex h-fit flex-col gap-6 lg:sticky lg:top-24">
+            <div className="hidden p-6 lg:block">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 Asking price
               </p>
-              <p className="font-serif text-[36px] font-light text-[#C9A84C] leading-none mb-1">
+              <p className="mt-1 font-serif text-4xl font-medium text-gold-ink">
                 {formatPrice(listing.price)}
               </p>
               {listing.priceNote && (
-                <p className="font-sans text-[12px] text-[#5A5750] mb-5">{listing.priceNote}</p>
+                <p className="mt-1 text-xs text-ink-muted">{listing.priceNote}</p>
               )}
-              <LeadButton
-                listingId={listing.id}
-                listingSlug={listing.slug}
-                agentFirstName={agentFirstName}
-                isLoggedIn={isLoggedIn}
-                initialHasLead={alreadyHasLead}
-                userRole={role}
-              />
-              <ReportButton listingId={listing.id} />
-              <p className="font-sans text-[11px] text-[#3A3A3A] text-center mt-3">
+              <div className="mt-5">
+                <LeadButton
+                  listingId={listing.id}
+                  listingSlug={listing.slug}
+                  agentFirstName={agentFirstName}
+                  isLoggedIn={isLoggedIn}
+                  initialHasLead={alreadyHasLead}
+                  userRole={role}
+                />
+                <ReportButton listingId={listing.id} />
+              </div>
+              <p className="mt-3 text-center text-[11px] text-ink-muted">
                 No fees. Enquiry is free and confidential.
               </p>
             </div>
 
-            {/* Mobile price + CTA — flows naturally below gallery, NOT absolute */}
-            <div className="lg:hidden bg-[#141414] border border-white/[0.07] rounded-[8px] p-5">
-              <p className="font-sans text-[10px] uppercase tracking-[0.08em] text-[#5A5750] mb-0.5">
-                Asking price
-              </p>
-              <p className="font-serif text-[30px] font-light text-[#C9A84C] leading-none mb-4">
-                {formatPrice(listing.price)}
-              </p>
-              {listing.priceNote && (
-                <p className="font-sans text-[12px] text-[#5A5750] mb-4">{listing.priceNote}</p>
-              )}
-              <LeadButton
-                listingId={listing.id}
-                listingSlug={listing.slug}
-                agentFirstName={agentFirstName}
-                isLoggedIn={isLoggedIn}
-                initialHasLead={alreadyHasLead}
-                userRole={role}
-              />
-              <p className="font-sans text-[11px] text-[#3A3A3A] text-center mt-3">
-                No fees. Enquiry is free and confidential.
-              </p>
-            </div>
-
-            {/* Agent card */}
-            <div className="bg-[#141414] border border-white/[0.07] rounded-[8px] p-6">
-              <p className="font-sans text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] mb-4">
+            <div className=" p-6">
+              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                 Listed by
               </p>
-              <div className="flex items-start gap-3 mb-4">
-                <div
-                  className="w-12 h-12 rounded-full overflow-hidden border border-[#C9A84C]/20
-                                bg-[rgba(201,168,76,0.07)] flex items-center justify-center shrink-0"
-                >
+              <div className="mb-4 flex items-start gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-gold-soft">
                   {agent.image ? (
                     <Image
                       src={agent.image}
                       alt={agentDisplayName}
                       width={48}
                       height={48}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="font-serif text-[16px] font-medium text-[#C9A84C]">
+                    <span className="font-serif text-base font-semibold text-gold-ink">
                       {agentInitials}
                     </span>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-sans text-[14px] font-semibold text-[#F0EDE6] leading-tight truncate">
+                  <p className="truncate text-sm font-semibold text-ink">
                     {agentDisplayName}
                   </p>
-                  <div className="flex items-center gap-1.5 mt-1">
+                  <div className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
                     {agent.agentType === "AGENCY" ? (
-                      <Building2 size={11} strokeWidth={1.5} className="text-[#5A5750]" />
+                      <Building2 size={12} />
                     ) : (
-                      <User size={11} strokeWidth={1.5} className="text-[#5A5750]" />
+                      <User size={12} />
                     )}
-                    <span className="font-sans text-[11px] text-[#5A5750]">
+                    <span>
                       {agent.agentType === "AGENCY" ? "Agency" : "Independent agent"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
+              <div className="space-y-2 text-xs text-ink-muted">
                 {(agent.county || agent.town) && (
                   <div className="flex items-center gap-2">
-                    <MapPin size={12} strokeWidth={1.5} className="text-[#5A5750] shrink-0" />
-                    <span className="font-sans text-[12px] text-[#8A8680]">
-                      {[agent.town, agent.county].filter(Boolean).join(", ")}
-                    </span>
+                    <MapPin size={13} className="shrink-0 text-gold-ink" />
+                    <span>{[agent.town, agent.county].filter(Boolean).join(", ")}</span>
                   </div>
                 )}
                 {agent.earbLicense && (
-                  <div className="flex items-center gap-2 mt-1">
-                    <CheckCircle size={12} strokeWidth={1.5} className="text-[#4CAF7C] shrink-0" />
-                    <span className="font-sans text-[11px] text-[#4CAF7C]">EARB Verified Agent</span>
+                  <div className="flex items-center gap-2 text-emerald-700">
+                    <CheckCircle size={13} className="shrink-0" />
+                    <span className="font-medium">EARB Verified Agent</span>
                   </div>
                 )}
               </div>
 
               {agent.pitch && (
-                <p
-                  className="font-sans text-[12px] text-[#5A5750] leading-relaxed mt-4 pt-4
-                              border-t border-white/[0.05] italic"
-                >
+                <p className="mt-4 border-t border-line pt-4 text-xs italic leading-relaxed text-ink-muted">
                   &ldquo;{agent.pitch}&rdquo;
                 </p>
               )}
-            </div>
 
-            {/* Listing meta */}
-            <div className="bg-[#141414] border border-white/[0.06] rounded-[8px] p-4">
-              <div className="flex flex-col gap-2">
-                <div className="flex justify-between">
-                  <span className="font-sans text-[11px] text-[#3A3A3A]">Listed</span>
-                  <span className="font-sans text-[11px] text-[#8A8680]">
-                    {new Date(listing.createdAt).toLocaleDateString("en-KE", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-sans text-[11px] text-[#3A3A3A]">Reference</span>
-                  <span className="font-mono text-[11px] text-[#5A5750] uppercase">
-                    {listing.slug.slice(-8)}
-                  </span>
-                </div>
+              <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-[11px] text-ink-muted">
+                <span>
+                  Listed{" "}
+                  {new Date(listing.createdAt).toLocaleDateString("en-KE", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+                <span className="font-mono uppercase">Ref {listing.slug.slice(-8)}</span>
               </div>
             </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* Mobile sticky enquiry bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-wider text-ink-muted">Price</p>
+            <p className="truncate font-serif text-xl font-medium text-gold-ink">
+              {formatPrice(listing.price)}
+            </p>
+          </div>
+          <div className="w-48 shrink-0">
+            <LeadButton
+              listingId={listing.id}
+              listingSlug={listing.slug}
+              agentFirstName={agentFirstName}
+              isLoggedIn={isLoggedIn}
+              initialHasLead={alreadyHasLead}
+              userRole={role}
+            />
           </div>
         </div>
       </div>
     </div>
   );
 }
-
 

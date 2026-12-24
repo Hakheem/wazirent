@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  Check, 
-  Search,
+import {
+  AnimatePresence,
+  motion,
+  MotionConfig,
+  useReducedMotion,
+  type Variants,
+} from "framer-motion";
+import {
   Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   FileCheck,
   KeyRound,
+  Search,
 } from "lucide-react";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
+import Container from "../layout/Container";
 
 const STEPS = [
   {
@@ -20,7 +26,8 @@ const STEPS = [
     label: "Discover",
     icon: Search,
     title: "Find What You're Actually Looking For",
-    description: "Browse thousands of verified listings across Kenya and East Africa. Every listing approved before it goes live — accurate photos, real prices, no ghosts.",
+    description:
+      "Browse thousands of verified listings across Kenya and East Africa. Every listing approved before it goes live — accurate photos, real prices, no ghosts.",
     bullets: [
       "Verified listings — accurate photos, real prices",
       "Advanced filters: location, type, budget, size",
@@ -33,24 +40,26 @@ const STEPS = [
     label: "Schedule Visit",
     icon: Calendar,
     title: "Connect Directly. View on Your Terms.",
-    description: "No middlemen, no delays. Submit interest in seconds and the verified agent receives it instantly. Most clients hear back within the hour.",
+    description:
+      "No middlemen, no delays. Submit interest in seconds and the verified agent receives it instantly. Most clients hear back within the hour.",
     bullets: [
       "Direct agent contact — no third-party delays",
       "Flexible scheduling around your calendar",
       "Virtual tours available on select listings",
     ],
-    image:"/viewing.avif",
+    image: "/viewing.avif",
   },
   {
     id: 3,
     label: "Transact",
     icon: FileCheck,
     title: "Full Clarity, Zero Regrets",
-    description: "Your agent walks you through every stage — offer, negotiation, due diligence, and final signing — with transparent pricing and no surprises.",
+    description:
+      "Your agent walks you through every stage — offer, negotiation, due diligence, and final signing — with transparent pricing and no surprises.",
     bullets: [
       "Agent guidance from offer letter to title deed",
       "Transparent pricing — no hidden fees",
-      "Legal and documentation support included"
+      "Legal and documentation support included",
     ],
     image: "/transact.png",
   },
@@ -59,7 +68,8 @@ const STEPS = [
     label: "Move In",
     icon: KeyRound,
     title: "The Keys Are Yours.",
-    description: "From your first apartment in Kilimani to a family home in Karen — over 2,400 successful connections made and counting. We stay with you after handover.",
+    description:
+      "From your first apartment in Kilimani to a family home in Karen — over 2,400 successful connections made and counting. We stay with you after handover.",
     bullets: [
       "Join 2,400+ who found their perfect property here",
       "Post-purchase support from your dedicated agent",
@@ -71,184 +81,311 @@ const STEPS = [
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export default function HowToBuy() {
-  const [activeStep, setActiveStep] = useState(0);
+const panelVariants: Variants = {
+  enter: {},
+  center: { transition: { staggerChildren: 0.06 } },
+  exit: { transition: { staggerChildren: 0.02 } },
+};
 
-  const nextStep = () => setActiveStep((prev) => (prev + 1) % STEPS.length);
-  const prevStep = () => setActiveStep((prev) => (prev - 1 + STEPS.length) % STEPS.length);
+const lineVariants: Variants = {
+  enter: (direction: number) => ({ opacity: 0, x: 24 * direction }),
+  center: { opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE } },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: -18 * direction,
+    transition: { duration: 0.2 },
+  }),
+};
+
+const wipeVariants: Variants = {
+  enter: (direction: number) => ({
+    clipPath: direction > 0 ? "inset(0% 0% 0% 100%)" : "inset(0% 100% 0% 0%)",
+    scale: 1.08,
+  }),
+  center: {
+    clipPath: "inset(0% 0% 0% 0%)",
+    scale: 1,
+    zIndex: 1,
+    transition: { duration: 0.75, ease: EASE },
+  },
+  exit: { opacity: 0.99, zIndex: 0, transition: { duration: 0.75 } },
+};
+
+const fadeVariants: Variants = {
+  enter: { opacity: 0 },
+  center: { opacity: 1, zIndex: 1 },
+  exit: { opacity: 0, zIndex: 0 },
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export default function HowToBuy() {
+  const [[activeStep, direction], setState] = useState<[number, number]>([0, 1]);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const reduceMotion = useReducedMotion();
+  const step = STEPS[activeStep];
+  const StepIcon = step.icon;
+
+  const goTo = (index: number, dir = index >= activeStep ? 1 : -1) =>
+    setState([(index + STEPS.length) % STEPS.length, dir]);
+  const nextStep = () => goTo(activeStep + 1, 1);
+  const prevStep = () => goTo(activeStep - 1, -1);
+
+  const onTabKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const dir = event.key === "ArrowRight" ? 1 : -1;
+    const next = (activeStep + dir + STEPS.length) % STEPS.length;
+    goTo(next, dir);
+    tabs.current[next]?.focus();
+  };
 
   return (
-    <section
-      aria-labelledby="how-to-buy-heading"
-      className="py-24 wr-bg-section overflow-hidden"
-    >
-      <div className=" mx-auto">
-
-        {/* ── Header ── */}
-        <div className="flex flex-col text-center justify-between gap-10 mb-16">
-
-          <div>
-            <div className="flex items-center  justify-center gap-3 mb-8">
-              <span className="w-8 h-px bg-[#C9A84C]" />
-              <span className="font-sans text-[11px] font-medium tracking-[0.22em] uppercase text-[#C9A84C]">
-                Our Process
-              </span>
-              <span className="w-8 h-px bg-[#C9A84C]" />
+    <MotionConfig reducedMotion="user">
+      <section
+        aria-labelledby="how-to-buy-heading"
+        className="w-full overflow-hidden py-20 lg:py-28"
+      >
+        <Container className="mx-auto">
+          {/* Left-aligned Header + Stepper Rail */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.6, ease: EASE }}
+            className=""
+          >
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <h2
+                  id="how-to-buy-heading"
+                  className="max-w-2xl font-serif text-3xl uppercase leading-[1.08] tracking-[-0.02em] text-ink md:text-4xl"
+                >
+                  The seamless way to{" "}
+                  <span className="font-semibold">buy, rent or own</span>{" "}
+                  <em className="not-italic">property</em>
+                </h2>
+              </div>
             </div>
 
-            <h2
-              id="how-to-buy-heading"
-              className="font-serif font-light text-[#F0EDE6] leading-[1.08]
-                         text-3xl md:text-4xl lg:text-5xl max-w-2xl mx-auto uppercase mb-4 md:mb-6 "
+            {/* Horizontal left-aligned step tabs with progress lines between them */}
+            <div
+              role="tablist"
+              aria-label="Steps"
+              className="mt-12 grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:items-center sm:gap-0"
             >
-               The seamless way to 
-              <em className="text-gold-shimmer not-italic">{' '}buy,{' '} <br className='hidden md:flex' />rent or own</em> property
-            </h2>
-          </div>
+              {STEPS.map((item, index) => {
+                const Icon = item.icon;
+                const isActive = activeStep === index;
+                const isDone = index < activeStep;
+                const isLineFilled = index < activeStep;
 
-          {/* ── Steps with Separators ── */}
-          <div className="relative flex justify-between items-center w-full my-12 shrink-0 max-w-4xl mx-auto">
-            <div 
-              className="absolute top-[35px] left-[10%] right-[10%] h-px border-t border-dashed border-white/20 -z-0" 
-              aria-hidden="true"
-            />
-          
-            {STEPS.map((step, index) => {
-              const Icon = step.icon;
-              const isActive = activeStep === index;
-              return (
-                <button
-                  key={step.id}
-                  onClick={() => setActiveStep(index)}
-                  aria-label={`Step ${step.id}: ${step.label}`}
-                  aria-selected={isActive}
-                  className="relative z-10 flex flex-col items-center gap-3 cursor-pointer group"
-                >
-                  <div
-                    className="p-6 rounded-full flex items-center justify-center transition-all duration-300"
-                    style={{
-                      background: isActive ? "#C9A84C" : "rgba(15,15,15,1)",
-                      border:     isActive ? "none"    : "1px solid rgba(255,255,255,0.1)",
-                      color:      isActive ? "#0F0F0F" : "rgba(255,255,255,0.3)",
-                      transform:  isActive ? "scale(1.12)" : "scale(1)",
-                      boxShadow:  isActive ? "0 0 22px rgba(201,168,76,0.35)" : "none",
-                    }}
-                  >
-                    <Icon size={18} strokeWidth={isActive ? 2.5 : 1.5} />
-                  </div>
-                  <span
-                    className="font-sans text-[10px] font-semibold uppercase
-                               tracking-[0.14em] text-center leading-tight
-                               transition-colors duration-200"
-                    style={{ color: isActive ? "#C9A84C" : "rgba(255,255,255,0.28)" }}
-                  >
-                    {step.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+                return (
+                  <Fragment key={item.id}>
+                    <button
+                      ref={(el) => {
+                        tabs.current[index] = el;
+                      }}
+                      type="button"
+                      role="tab"
+                      id={`step-tab-${item.id}`}
+                      aria-selected={isActive}
+                      aria-controls="step-panel"
+                      tabIndex={isActive ? 0 : -1}
+                      onClick={() => goTo(index)}
+                      onKeyDown={onTabKeyDown}
+                      className={`group relative flex w-fit shrink-0 cursor-pointer items-center gap-3 px-1 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand ${
+                        isActive ? "text-ink" : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          isActive
+                            ? "border-brand bg-brand text-white"
+                            : isDone
+                              ? "border-brand bg-surface text-brand"
+                              : "border-line bg-surface text-ink-muted group-hover:border-brand/50 group-hover:text-brand"
+                        }`}
+                      >
+                        <Icon size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block font-sans text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                          {pad(item.id)}
+                        </span>
+                        <span className="block truncate font-sans text-xs font-semibold uppercase tracking-[0.08em]">
+                          {item.label}
+                        </span>
+                      </div>
+                    </button>
 
-        {/* ── Main Content Card ── */}
-        <div className="wr-bg-card border border-white/[0.06] rounded-md relative overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12  items-stretch">
-
-            {/* Image */}
-            <div className="relative overflow-hidden rounded-lg p-4 md:p-8 lg:p-10 shadow-xl">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeStep}
-                  initial={{ opacity: 0, scale: 1.05 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.6, ease: EASE }}
-                >
-                  <AspectRatio ratio={4 / 3}>
-                    <Image
-                      src={STEPS[activeStep].image}
-                      alt={STEPS[activeStep].title}
-                      fill
-                      className="object-cover rounded-lh "
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                    />
-                  </AspectRatio>
-                </motion.div>
-              </AnimatePresence>
+                    {/* Progress line connector between tabs */}
+                    {index < STEPS.length - 1 && (
+                      <div
+                        aria-hidden="true"
+                        className="mx-3 hidden h-px flex-1 overflow-hidden bg-line sm:block lg:mx-5"
+                      >
+                        <motion.div
+                          className="h-full origin-left bg-brand"
+                          initial={false}
+                          animate={{ scaleX: isLineFilled ? 1 : 0 }}
+                          transition={{
+                            duration: reduceMotion ? 0 : 0.5,
+                            ease: EASE,
+                          }}
+                        />
+                      </div>
+                    )}
+                  </Fragment>
+                );
+              })}
             </div>
+          </motion.div>
 
-            {/* Content */}
-            <div className="relative flex flex-col justify-center p-4 md:p-6 lg:p-8 ">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeStep}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.4, ease: EASE }}
-                  className="space-y-6"
-                >
-                  <h3 className="font-serif font-normal h-text
-                                 text-[28px] md:text-[34px] leading-[1.1] tracking-tight">
-                    {STEPS[activeStep].title}
-                  </h3>
+          {/* Split Editorial Workspace */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.65, ease: EASE }}
+            id="step-panel"
+            role="tabpanel"
+            aria-labelledby={`step-tab-${step.id}`}
+            className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-stretch lg:justify-between lg:gap-16"
+          >
+            {/* Left column: copy & bullets + chevrons */}
+            <div className="relative flex w-full max-w-lg flex-col shrink-0">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2 top-[80%] select-none font-serif text-[6.5rem] leading-none text-ink opacity-[0.05]"
+              >
+                {pad(step.id)}
+              </span>
 
-                  <p className="font-sans text-[14px] font-light p-text leading-[1.85] max-w-md">
-                    {STEPS[activeStep].description}
-                  </p>
-
-                  {/* Bullets */}
-                  <ul
-                    className="space-y-3.5"
-                    aria-label={`Key points for ${STEPS[activeStep].label}`}
+              <div className="relative flex-1">
+                <AnimatePresence mode="wait" initial={false} custom={direction}>
+                  <motion.div
+                    key={activeStep}
+                    custom={direction}
+                    variants={panelVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
                   >
-                    {STEPS[activeStep].bullets.map((bullet) => (
-                      <li key={bullet} className="flex items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center
-                                     bg-[rgba(201,168,76,0.12)] border border-[rgba(201,168,76,0.3)]"
-                        >
-                          <Check size={12} stroke="#C9A84C" strokeWidth={2.5} />
-                        </span>
-                        <span className="font-sans text-[13px] font-medium text-[#D8D4CC] leading-snug">
-                          {bullet}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              </AnimatePresence>
+                    <motion.div
+                      custom={direction}
+                      variants={lineVariants}
+                      className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand"
+                    >
+                      <StepIcon size={14} />
+                      <span>
+                        Step {pad(step.id)} — {step.label}
+                      </span>
+                    </motion.div>
 
-              {/* Nav arrows */}
-              <div className="flex w-full items-center gap-4 mt-12 mb-4 md:mb-0 ">
+                    <motion.h3
+                      custom={direction}
+                      variants={lineVariants}
+                      className="font-serif text-[28px] leading-[1.12] tracking-tight text-ink md:text-[34px]"
+                    >
+                      {step.title}
+                    </motion.h3>
+
+                    <motion.p
+                      custom={direction}
+                      variants={lineVariants}
+                      className="mt-5 font-sans text-sm leading-[1.8] text-ink-muted"
+                    >
+                      {step.description}
+                    </motion.p>
+
+                    <ul
+                      className="mt-6 space-y-3.5"
+                      aria-label={`Key points for ${step.label}`}
+                    >
+                      {step.bullets.map((bullet) => (
+                        <motion.li
+                          key={bullet}
+                          custom={direction}
+                          variants={lineVariants}
+                          className="flex items-center gap-3"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-brand"
+                          >
+                            <Check size={13} strokeWidth={2.5} />
+                          </span>
+                          <span className="font-sans text-[13px] font-medium leading-snug text-ink-soft">
+                            {bullet}
+                          </span>
+                        </motion.li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Chevrons hug the bottom of the left column */}
+              <div className="mt-8 flex items-center gap-3 pt-4">
                 <button
+                  type="button"
                   onClick={prevStep}
                   aria-label="Previous step"
-                  className="w-10 h-10 rounded-full flex items-center justify-center
-                             bg-[#C9A84C] text-[#0F0F0F]
-                             hover:bg-[#E2C47A] active:scale-95
-                             transition-all duration-200 cursor-pointer shadow-lg"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-brand hover:text-brand active:scale-95"
                 >
-                  <ChevronLeft size={24} strokeWidth={2.5} />
+                  <ChevronLeft size={18} />
                 </button>
                 <button
+                  type="button"
                   onClick={nextStep}
                   aria-label="Next step"
-                  className="w-10 h-10 rounded-full flex items-center justify-center
-                             bg-[#C9A84C] text-[#0F0F0F]
-                             hover:bg-[#E2C47A] active:scale-95
-                             transition-all duration-200 cursor-pointer shadow-lg"
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-brand hover:text-brand active:scale-95"
                 >
-                  <ChevronRight size={24} strokeWidth={2.5} />
+                  <ChevronRight size={18} />
                 </button>
               </div>
             </div>
 
-          </div>
-        </div>
-      </div>
-    </section>
+            {/* Right column: compact image pushed all the way to the end */}
+            <div className="flex w-full items-center justify-end lg:flex-1 lg:pl-12 xl:pl-20">
+              <div className="relative aspect-[16/10] w-full max-w-[540px] overflow-hidden rounded-[8px] border border-line bg-surface lg:max-h-[380px]">
+                <AnimatePresence initial={false} custom={direction}>
+                  <motion.div
+                    key={activeStep}
+                    custom={direction}
+                    variants={reduceMotion ? fadeVariants : wipeVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    className="absolute inset-0"
+                  >
+                    <Image
+                      src={step.image}
+                      alt={step.title}
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 540px"
+                      className="object-cover"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2.5 rounded-[4px] border border-line bg-surface/90 px-3.5 py-2 backdrop-blur-md">
+                  <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
+                    {pad(step.id)}
+                  </span>
+                  <span className="h-3 w-px bg-line" />
+                  <span className="font-sans text-xs font-medium text-ink">
+                    {step.label}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </Container>
+      </section>
+    </MotionConfig>
   );
 }
+
 

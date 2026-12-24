@@ -11,55 +11,81 @@ export async function generateStaticParams() {
     { slug: "interior-trends-2026" },
     { slug: "westlands-short-let-rise" },
   ];
-} 
+}
 
-// Make the component async and await params
-export default async function BlogSlugPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;  // <-- Await the params Promise
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
   const post = getBlogPostBySlug(slug);
-  
+  if (!post) {
+    return { title: "Article Not Found | WaziRent" };
+  }
+  return {
+    title: `${post.title} | WaziRent Journal`,
+    description: post.excerpt,
+  };
+}
+
+export default async function BlogSlugPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const post = getBlogPostBySlug(slug);
+
   if (!post) notFound();
 
   return (
-    <div className="wr-bg min-h-screen text-[#F0EDE6]">
-      <div className=" mx-auto max-w-5xl py-24 space-y-14">
+    <div className="wr-bg min-h-screen bg-paper px-4 text-ink sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-14 py-24">
         <header className="space-y-6">
-          <Link href="/blog" className="text-sm uppercase tracking-[0.3em] text-[#C9A84C] hover:text-white transition">
-            ← Back to all articles
-          </Link>
+        
           <div className="space-y-3">
-            <p className="text-sm uppercase tracking-[0.3em] text-[#8A8680]">{post.category}</p>
-            <h1 className="font-serif text-5xl md:text-6xl font-light leading-tight">{post.title}</h1>
-            <div className="flex flex-wrap gap-4 text-sm text-[#8A8680]">
+            <p className="font-sans text-xs font-semibold uppercase tracking-[0.25em] text-ink-muted">
+              {post.category}
+            </p>
+            <h1 className="font-serif text-4xl font-light leading-tight text-ink sm:text-5xl md:text-6xl">
+              {post.title}
+            </h1>
+            <div className="flex flex-wrap gap-4 font-sans text-sm text-ink-muted">
               <span>{post.date}</span>
+              <span>·</span>
               <span>{post.author}</span>
+              <span>·</span>
               <span>{post.readingTime}</span>
             </div>
           </div>
         </header>
 
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
           <div className="relative aspect-[16/8]">
             <Image
               src={post.image}
               alt={post.title}
               fill
+              sizes="(max-width: 1024px) 100vw, 1024px"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-black/25" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/20 via-transparent to-transparent" />
           </div>
         </div>
 
-        <article className="space-y-8 text-[#B1ADA0] leading-relaxed">
+        <article className="space-y-8 font-sans text-base leading-relaxed text-ink-soft sm:text-lg">
           {post.content.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
 
-          <div className="rounded-3xl border border-white/10 bg-[#0B0B0B] p-8">
-            <h2 className="text-2xl text-white font-semibold mb-4">Key takeaways</h2>
-            <ul className="list-disc list-inside space-y-3">
+          <div className="rounded-3xl border border-gold-line bg-gold-soft/50 p-8 shadow-card">
+            <h2 className="mb-4 font-serif text-2xl font-medium text-ink">
+              Key takeaways
+            </h2>
+            <ul className="list-inside list-disc space-y-3 text-ink-soft">
               {post.tags.map((tag) => (
-                <li key={tag} className="text-[#B1ADA0]">{tag}</li>
+                <li key={tag}>{tag}</li>
               ))}
             </ul>
           </div>
@@ -68,4 +94,5 @@ export default async function BlogSlugPage({ params }: { params: Promise<{ slug:
     </div>
   );
 }
+
 

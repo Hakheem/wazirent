@@ -6,18 +6,31 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Menu, X, Plus, User, LogOut, LayoutDashboard, Bookmark } from "lucide-react";
+import { Menu, X, User, LogOut, LayoutDashboard, Bookmark } from "lucide-react";
 import { useSession, signOut } from "@/lib/auth-client";
 import Image from "next/image";
 
 const NAV_LINKS = [
-  { label: "All",        href: "/properties"     },
-  { label: "Buy",        href: "/properties?type=FOR_SALE"     },
-  { label: "Rent",       href: "/properties?type=FOR_RENT"     },
-  { label: "Lease",      href: "/properties?type=LEASE"        },
-  { label: "Land",       href: "/properties?type=LAND_FOR_SALE" },
+  { label: "Properties",        href: "/properties"     },
+  { label: "About us",        href: "/about"     },
+  // { label: "Agents",        href: "/agents"     },
+  { label: "Contacts",        href: "/contact"     },
+  // { label: "Buy",        href: "/properties?type=FOR_SALE"     },
+  // { label: "Rent",       href: "/properties?type=FOR_RENT"     },
+  // { label: "Lease",      href: "/properties?type=LEASE"        },
+  // { label: "Land",       href: "/properties?type=LAND_FOR_SALE" },
 ];
 
 // active check: match just the type param, not the full href
@@ -89,11 +102,19 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 20, () => false);
+  const pastHero = useSyncExternalStore(
+    subscribeToScroll,
+    () => window.scrollY > window.innerHeight,
+    () => false,
+  );
   // The menu is open only on the page where it was opened, so navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
   const close = () => setOpenOn(null);
   const reduceMotion = useReducedMotion();
+
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -115,11 +136,23 @@ export default function Navbar() {
     : "U";
 
   const handleLogout = async () => {
-    await signOut({ fetchOptions: { onSuccess: () => router.refresh() } });
+    setSigningOut(true);
+    try {
+      await signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            setLogoutOpen(false);
+            router.refresh();
+          },
+        },
+      });
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   // On the home page, at the top, the bar sits inside the hero photo.
-  const inHero = pathname === "/" && !scrolled;
+  const inHero = (pathname === "/" || pathname === "/about") && !scrolled;
 
   const accountLinks = [
     ...(isAgentOrAdmin ? [{ href: dashboardHref, label: "Dashboard", Icon: LayoutDashboard }] : []),
@@ -154,14 +187,14 @@ export default function Navbar() {
         }`}
       >
         <div
-          className={`mx-auto max-w-[1760px] overflow-hidden rounded-2xl bg-surface ${
-            inHero ? "shadow-pop" : "border border-line shadow-lift"
-          }`}
+          className={`mx-auto overflow-hidden rounded-xl bg-surface transition-[max-width] duration-300 ${
+            pastHero ? "max-w-screen-xl" : "max-w-[1760px]"
+          } ${inHero ? "shadow-pop" : "border border-line shadow-lift"}`}
         >
           <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4 pl-5 pr-3">
             <Link href="/" aria-label="WaziRent home" className="flex items-center justify-self-start">
-              <span className="relative block aspect-[440/150] h-11">
-                <Image src="/logo2.png" alt="WaziRent" fill priority sizes="160px" className="object-contain object-left" />
+              <span className="relative block aspect-[440/150] h-12">
+                <Image src="/wazi_darklogo.jpeg" alt="WaziRent" fill priority sizes="100px" className="object-contain object-left" />
               </span>
             </Link>
 
@@ -177,11 +210,13 @@ export default function Navbar() {
                   <Button variant="ghost" asChild className="h-10 rounded-xl px-4 font-sans text-sm font-medium text-ink hover:bg-sunken hover:text-ink">
                     <Link href="/sign-in">Sign In</Link>
                   </Button>
-                  <Button asChild className="h-10 gap-1.5 rounded-lg bg-brand px-5 font-sans text-sm font-semibold text-white hover:bg-brand-hover">
-                    <Link href="/sign-up">
-                      <Plus size={14} strokeWidth={2.5} />
-                      Get Started
-                    </Link>
+                  <Button
+                    asChild
+                    className={`h-10 rounded-lg px-5 font-sans text-sm font-semibold text-white transition-colors ${
+                      pastHero ? "bg-gold text-gray-950 hover:bg-gold-hover" : "bg-brand hover:bg-brand-hover"
+                    }`}
+                  >
+                    <Link href="/sign-up">Start free trial</Link>
                   </Button>
                 </div>
               )}
@@ -213,7 +248,13 @@ export default function Navbar() {
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator className="bg-line" />
-                    <DropdownMenuItem onClick={handleLogout} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 font-sans text-[13px] text-danger focus:bg-danger-soft focus:text-danger">
+                    <DropdownMenuItem
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setLogoutOpen(true);
+                      }}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 font-sans text-[13px] text-danger focus:bg-danger-soft focus:text-danger"
+                    >
                       <LogOut size={14} />
                       Sign Out
                     </DropdownMenuItem>
@@ -273,7 +314,14 @@ export default function Navbar() {
                           {label}
                         </Link>
                       ))}
-                      <button type="button" onClick={() => { close(); handleLogout(); }} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-left font-sans text-sm text-danger hover:bg-danger-soft">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          setLogoutOpen(true);
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-left font-sans text-sm text-danger hover:bg-danger-soft"
+                      >
                         <LogOut size={16} />
                         Sign Out
                       </button>
@@ -283,11 +331,13 @@ export default function Navbar() {
                       <Button variant="outline" asChild className="h-11 rounded-lg border-line bg-surface font-sans text-sm font-medium text-ink hover:bg-sunken">
                         <Link href="/sign-in" onClick={close}>Sign In</Link>
                       </Button>
-                      <Button asChild className="h-11 gap-1.5 rounded-lg bg-brand font-sans text-sm font-semibold text-white hover:bg-brand-hover">
-                        <Link href="/sign-up" onClick={close}>
-                          <Plus size={14} strokeWidth={2.5} />
-                          Get Started
-                        </Link>
+                      <Button
+                        asChild
+                        className={`h-11 rounded-lg font-sans text-sm font-semibold text-white transition-colors ${
+                          pastHero ? "bg-gold hover:bg-gold-hover" : "bg-brand hover:bg-brand-hover"
+                        }`}
+                      >
+                        <Link href="/sign-up" onClick={close}>Start free trial</Link>
                       </Button>
                     </div>
                   )}
@@ -297,7 +347,34 @@ export default function Navbar() {
           </AnimatePresence>
         </div>
       </motion.header>
+
+      <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <AlertDialogContent className="z-[1002] border-line bg-paper text-ink">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif text-2xl font-normal text-ink">
+              Sign out of WaziRent?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-ink-muted">
+              You will need to sign back in to view your saved properties, enquiries, or dashboard.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={signingOut} className="border-line bg-surface text-ink hover:bg-paper">
+              Stay signed in
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleLogout();
+              }}
+              disabled={signingOut}
+              className="bg-danger text-white hover:bg-danger/90"
+            >
+              {signingOut ? "Signing out…" : "Sign Out"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
-

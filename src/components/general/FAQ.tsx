@@ -39,10 +39,10 @@ export default function FAQ() {
           value={`item-${idx}`}
           className="border border-white/5 hover:border-[#C9A84C]/30 transition-all duration-300 rounded-md mb-4 px-6"
         >
-          <AccordionTrigger className="font-serif text-lg md:text-xl hover:text-[#C9A84C] transition-colors no-underline hover:no-underline py-6">
+          <AccordionTrigger className="text-lg font-sans cursor-pointer hover:text-[#C9A84C] transition-colors no-underline hover:no-underline py-6">
             {faq.q}
           </AccordionTrigger>
-          <AccordionContent className="font-sans text-sm md:text-base text-[#8A8680] leading-relaxed pb-6">
+          <AccordionContent className="font-sans text-sm md:text-base text-muted-foreground leading-relaxed pb-6">
             {faq.a}
           </AccordionContent>
         </AccordionItem>

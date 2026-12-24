@@ -54,8 +54,8 @@ const COUNTY_COORDS: Record<string, [number, number]> = {
   "West Pokot": [35.1181, 1.7437],
 };
 
-// ✅ Extracted constant — no multiline template literal in JSX/render (Turbopack fix)
-const POPUP_STYLE = ".wazi-popup .mapboxgl-popup-content { background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); } .wazi-popup .mapboxgl-popup-tip { display: none; }";
+const POPUP_STYLE =
+  ".wazi-popup .mapboxgl-popup-content { background: #ffffff; border: 1px solid rgba(15,15,15,0.12); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(15,15,15,0.12); } .wazi-popup .mapboxgl-popup-tip { display: none; }";
 
 interface MapViewProps {
   county: string;
@@ -67,59 +67,50 @@ export default function MapView({ county, city, address }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<mapboxgl.Map | null>(null);
 
-  const coords = COUNTY_COORDS[county] ?? [36.8219, -1.2921];
-  const [lng, lat] = coords;
+  const [lng, lat] = COUNTY_COORDS[county] ?? [36.8219, -1.2921];
+  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
   useEffect(() => {
-    if (!mapRef.current || mapInstance.current) return;
-    const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-    if (!token) return;
+    if (!mapRef.current || mapInstance.current || !token) return;
 
     mapboxgl.accessToken = token;
     const map = new mapboxgl.Map({
       container: mapRef.current,
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "mapbox://styles/mapbox/light-v11",
       center: [lng, lat],
       zoom: 12,
       interactive: true,
     });
 
-    // ✅ Individual style assignments instead of multiline cssText template
     const el = document.createElement("div");
     el.style.width = "18px";
     el.style.height = "18px";
     el.style.background = "#C9A84C";
-    el.style.border = "2.5px solid #F0EDE6";
+    el.style.border = "2.5px solid #141414";
     el.style.borderRadius = "50%";
-    el.style.boxShadow = "0 0 0 4px rgba(201,168,76,0.25)";
-    el.style.cursor = "default";
+    el.style.boxShadow = "0 0 0 4px rgba(201,168,76,0.28)";
 
     new mapboxgl.Marker({ element: el })
       .setLngLat([lng, lat])
       .setPopup(
         new mapboxgl.Popup({ offset: 16, className: "wazi-popup" }).setHTML(
-          `<p style="font-size:12px;font-weight:500;color:#F0EDE6;margin:0">${city}, ${county}</p><p style="font-size:11px;color:#8A8680;margin:4px 0 0">${address}</p>`
+          `<p style="font-size:12px;font-weight:600;color:#141414;margin:0">${city}, ${county}</p><p style="font-size:11px;color:#5A5750;margin:4px 0 0">${address}</p>`
         )
       )
       .addTo(map);
 
     mapInstance.current = map;
-
     return () => {
-      if (mapInstance.current) {
-        mapInstance.current.remove();
-        mapInstance.current = null;
-      }
+      mapInstance.current?.remove();
+      mapInstance.current = null;
     };
-  }, [lng, lat, city, county, address]);
-
-  const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  }, [lng, lat, city, county, address, token]);
 
   if (!token) {
     return (
-      <div className="w-full h-[300px] rounded-[8px] bg-[#141414] border border-white/[0.06] flex items-center justify-center">
-        <p className="font-sans text-[12px] text-[#3A3A3A]">
-          Add <code className="text-[#C9A84C]">NEXT_PUBLIC_MAPBOX_TOKEN</code> to enable the map.
+      <div className="flex h-[300px] w-full items-center justify-center rounded-2xl border border-line bg-surface">
+        <p className="text-xs text-ink-muted">
+          Add <code className="text-gold-ink">NEXT_PUBLIC_MAPBOX_TOKEN</code> to enable the map.
         </p>
       </div>
     );
@@ -127,10 +118,8 @@ export default function MapView({ county, city, address }: MapViewProps) {
 
   return (
     <>
-      {/*  Single-line style string — no multiline template literal (Turbopack fix) */}
       <style>{POPUP_STYLE}</style>
-      <div ref={mapRef} className="w-full h-[300px] rounded-[8px] overflow-hidden" />
+      <div ref={mapRef} className="h-[300px] w-full overflow-hidden rounded-2xl border border-line" />
     </>
   );
 }
-

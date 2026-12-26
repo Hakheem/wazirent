@@ -11,24 +11,30 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-export async function BillingHistory({ userId }: { userId: string }) {
+export async function BillingHistory({
+  userId,
+  limit = 10,
+}: {
+  userId: string;
+  limit?: number;
+}) {
   const payments = await prisma.payment.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
-    take: 10,
+    take: limit,
   });
 
   if (payments.length === 0) {
     return (
-      <Card className="border-white/5 wr-bg-card">
+      <Card className="border-line bg-surface shadow-card">
         <CardHeader>
-          <CardTitle style={{ color: "#F0EDE6" }}>Billing History</CardTitle>
-          <CardDescription style={{ color: "#8A8680" }}>No payment history yet.</CardDescription>
+          <CardTitle className="font-serif text-xl font-normal text-ink">Billing History</CardTitle>
+          <CardDescription className="text-ink-muted">No payment history yet.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <Receipt style={{ color: "#F0EDE6" }} className="w-12 h-12 mb-4" />
-            <p className="text-sm" style={{ color: "#8A8680" }}>Your payment history will appear here</p>
+            <Receipt className="mb-4 h-12 w-12 text-ink-muted/60" />
+            <p className="text-sm text-ink-muted">Your payment history will appear here</p>
           </div>
         </CardContent>
       </Card>
@@ -36,66 +42,66 @@ export async function BillingHistory({ userId }: { userId: string }) {
   }
 
   return (
-    <Card className="border-white/5 bg-[#141414]">
+    <Card className="border-line bg-surface shadow-card">
       <CardHeader>
-        <CardTitle style={{ color: "#F0EDE6" }}>Billing History</CardTitle>
-        <CardDescription style={{ color: "#8A8680" }}>
+        <CardTitle className="font-serif text-xl font-normal text-ink">Billing History</CardTitle>
+        <CardDescription className="text-ink-muted">
           Your recent transactions and payments
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {payments.map((p) => (
-            <div
-              key={p.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-md border border-white/5 hover:border-[#C9A84C]/30 transition-colors bg-[#0F0F0F]"
-            >
-              <div className="flex items-start gap-3">
-                <div className={cn(
-                  "mt-0.5",
-                  p.status === "success" ? "text-[#F0EDE6]" : "text-red-400"
-                )}>
-                  {p.status === "success" ? (
-                    <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  ) : (
-                    <XCircle className="w-5 h-5 shrink-0" />
-                  )}
-                </div>
-                <div>
-                  <p className="font-medium" style={{ color: "#F0EDE6" }}>
-                    {p.type === "subscription"
-                      ? `${p.plan ?? ""} Plan Subscription`
-                      : "Featured Listing Payment"}
-                  </p>
-                  <p className="text-xs mt-1" style={{ color: "#8A8680" }}>
-                    {format(new Date(p.createdAt), "PPP")}
-                  </p>
-                  {p.reference && (
-                    <p className="text-[10px] mt-1 font-mono" style={{ color: "#5A5750" }}>
-                      Ref: {p.reference}
+        <div className="space-y-3">
+          {payments.map((p) => {
+            const isSuccess = p.status === "success";
+            return (
+              <div
+                key={p.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-paper p-4 transition-colors hover:border-gold-line sm:flex-row sm:items-center"
+              >
+                <div className="flex items-start gap-3">
+                  <div className={cn("mt-0.5", isSuccess ? "text-emerald-700" : "text-red-700")}>
+                    {isSuccess ? (
+                      <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    ) : (
+                      <XCircle className="h-5 w-5 shrink-0" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-medium text-ink">
+                      {p.type === "subscription"
+                        ? `${p.plan ?? ""} Plan Subscription`
+                        : "Featured Listing Payment"}
                     </p>
-                  )}
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {format(new Date(p.createdAt), "PPP")}
+                    </p>
+                    {p.reference && (
+                      <p className="mt-1 font-mono text-[10px] text-ink-muted">
+                        Ref: {p.reference}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="ml-8 flex flex-row items-center gap-3 sm:ml-0 sm:flex-col sm:items-end sm:gap-1">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "border px-2 py-0.5 text-[10px]",
+                      isSuccess
+                        ? "border-emerald-600/25 bg-emerald-600/10 text-emerald-700"
+                        : "border-red-600/25 bg-red-600/10 text-red-700",
+                    )}
+                  >
+                    {p.status}
+                  </Badge>
+                  <span className="whitespace-nowrap font-semibold text-ink">
+                    KES {Number(p.amount).toLocaleString("en-KE")}
+                  </span>
                 </div>
               </div>
-              
-              <div className="flex flex-row sm:flex-col items-center sm:items-end gap-3 sm:gap-1 ml-8 sm:ml-0">
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "text-[10px] px-2 py-0.5 border",
-                    p.status === "success" 
-                      ? "border-green-500/20 text-green-500 bg-green-500/5" 
-                      : "border-red-500/20 text-red-400 bg-red-500/5"
-                  )}
-                >
-                  {p.status}
-                </Badge>
-                <span className="font-semibold whitespace-nowrap" style={{ color: "#F0EDE6" }}>
-                  KES {Number(p.amount).toLocaleString()}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </CardContent>
     </Card>

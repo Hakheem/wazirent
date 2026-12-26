@@ -1,372 +1,640 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Mail, MailOpen, Trash2, Search, Filter,
-  MapPin, Phone, ChevronLeft, ChevronRight,
-  ExternalLink, User, AlertCircle, X,
+  Mail,
+  MailOpen,
+  Trash2,
+  Search,
+  MapPin,
+  Phone,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ExternalLink,
+  AlertCircle,
+  X,
+  Check,
+  Copy,
+  Calendar,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { markLeadRead, deleteLead } from "@/actions/leads";
-import type { LeadWithListing } from "@/actions/leads"; 
+import type { LeadWithListing } from "@/actions/leads";
 import { LISTING_TYPE_LABELS } from "@/lib/listings";
+import { cn } from "@/lib/utils";
+
+type TabFilter = "all" | "unread" | "read";
+
+// Must match the page size used by the server query.
+const PAGE_SIZE = 15;
 
 interface Props {
-  leads:          LeadWithListing[];
-  total:          number;
-  pages:          number;
-  page:           number;
-  isAdmin:        boolean;
-  currentQ:       string;
-  currentUnread:  boolean;
+  leads: LeadWithListing[];
+  total: number;
+  pages: number;
+  page: number;
+  isAdmin: boolean;
+  currentQ: string;
+  currentUnread: boolean;
 }
 
-function timeAgo(date: Date) {
+function timeAgo(date: Date | string) {
   const s = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  if (s < 60)    return "just now";
-  if (s < 3600)  return `${Math.floor(s / 60)}m ago`;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
 }
 
-function formatPrice(p: number) { return `KES ${Number(p).toLocaleString("en-KE")}`; }
+// e.g. [1, "gap", 4, 5, 6, "gap", 12]
+function pageList(current: number, last: number): (number | "gap")[] {
+  const shown = [...new Set([1, current - 1, current, current + 1, last])]
+    .filter((n) => n >= 1 && n <= last)
+    .sort((a, b) => a - b);
+
+  return shown.flatMap((n, i): (number | "gap")[] => {
+    const skipped = n - (shown[i - 1] ?? 0);
+    if (skipped === 2) return [n - 1, n];
+    if (skipped > 2) return ["gap", n];
+    return [n];
+  });
+}
+
+function formatDate(date: Date | string) {
+  return new Date(date).toLocaleString("en-KE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatPrice(p: number) {
+  return `KES ${Number(p).toLocaleString("en-KE")}`;
+}
 
 export default function LeadsClient({
-  leads, total, pages, page, isAdmin, currentQ, currentUnread,
+  leads,
+  total,
+  pages,
+  page,
+  isAdmin,
+  currentQ,
+  currentUnread,
 }: Props) {
-  const router     = useRouter();
-  const pathname   = usePathname();
-  const sp         = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
   const [pending, startTransition] = useTransition();
-  const [search, setSearch]        = useState(currentQ);
-  const [selected, setSelected]    = useState<LeadWithListing | null>(null);
-  const [deleting, setDeleting]    = useState<string | null>(null);
-  const [error, setError]          = useState("");
+
+  const [items, setItems] = useState<LeadWithListing[]>(leads);
+  const [tab, setTab] = useState<TabFilter>(currentUnread ? "unread" : "all");
+  const [search, setSearch] = useState(currentQ);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setItems(leads);
+  }, [leads]);
+
+  useEffect(() => {
+    // Keep "read" selected: it has no URL param of its own.
+    setTab((prev) => (currentUnread ? "unread" : prev === "read" ? "read" : "all"));
+  }, [currentUnread]);
+
+  const visibleLeads = items.filter((l) => {
+    if (tab === "unread") return !l.readAt;
+    if (tab === "read") return Boolean(l.readAt);
+    return true;
+  });
 
   function push(updates: Record<string, string | null>) {
     const p = new URLSearchParams(sp.toString());
-    Object.entries(updates).forEach(([k, v]) => v ? p.set(k, v) : p.delete(k));
+    Object.entries(updates).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
     p.delete("page");
     router.push(`${pathname}?${p.toString()}`, { scroll: false });
   }
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    push({ q: search || null });
+  function pageHref(target: number) {
+    const p = new URLSearchParams(sp.toString());
+    p.set("page", String(target));
+    return `${pathname}?${p.toString()}`;
   }
 
-  async function handleMarkRead(leadId: string, e: React.MouseEvent) {
-    e.stopPropagation();
+  function handleTabChange(nextTab: TabFilter) {
+    setTab(nextTab);
+    setOpenId(null);
+    push({ unread: nextTab === "unread" ? "true" : null });
+  }
+
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    push({ q: search.trim() || null });
+  }
+
+  function handleCopy(text: string, key: string) {
+    void navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(null), 1600);
+  }
+
+  function handleMarkRead(leadId: string) {
+    setError("");
+    const now = new Date();
+
     startTransition(async () => {
       const res = await markLeadRead(leadId);
-      if (!res.ok) setError(res.error);
-      else router.refresh();
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setItems((prev) =>
+        prev.map((l) => (l.id === leadId ? { ...l, readAt: l.readAt ?? now } : l)),
+      );
+      router.refresh();
     });
   }
 
-  async function handleDelete(leadId: string, e: React.MouseEvent) {
-    e.stopPropagation();
-    if (!confirm("Delete this lead? This cannot be undone.")) return;
-    setDeleting(leadId);
-    const res = await deleteLead(leadId);
-    if (!res.ok) { setError(res.error); setDeleting(null); }
-    else { if (selected?.id === leadId) setSelected(null); router.refresh(); setDeleting(null); }
+  async function confirmDeleteLead() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError("");
+    const res = await deleteLead(deleteTarget);
+    if (!res.ok) {
+      setError(res.error);
+    } else {
+      setItems((prev) => prev.filter((l) => l.id !== deleteTarget));
+      if (openId === deleteTarget) setOpenId(null);
+      setDeleteTarget(null);
+      if (items.length === 1 && page > 1) router.push(pageHref(page - 1));
+      else router.refresh();
+    }
+    setDeleting(false);
   }
 
-  const unread = leads.filter(l => !l.readAt).length;
+  const unreadCount = items.filter((l) => !l.readAt).length;
+  const firstShown = (page - 1) * PAGE_SIZE + 1;
+  const lastShown = Math.min(firstShown + items.length - 1, total);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-
-      {/* Header */}
-      <div className="mb-8 flex items-start justify-between gap-4 flex-wrap">
+    <div className="w-full pb-16">
+      {/* Header + Top-Right Tabs */}
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-[28px] font-light text-[#F0EDE6]">
+          <h1 className="font-serif text-[28px] font-normal leading-tight text-ink">
             {isAdmin ? "All Leads" : "Enquiries"}
           </h1>
-          <p className="font-sans text-[13px] text-[#5A5750] mt-1">
+          <p className="mt-0.5 font-sans text-xs text-ink-muted">
             {total.toLocaleString()} total
-            {unread > 0 && (
-              <span className="ml-2 px-2 py-0.5 rounded-full bg-[#C9A84C]/15
-                               text-[#C9A84C] text-[11px] font-medium">
-                {unread} unread
+            {unreadCount > 0 && (
+              <span className="ml-2 inline-flex items-center rounded-md border border-gold-line bg-gold-soft px-2 py-0.5 text-[11px] font-medium text-gold-ink">
+                {unreadCount} unread{pages > 1 && " on page"}
               </span>
             )}
           </p>
         </div>
+
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {isAdmin && (
+            <form onSubmit={handleSearch} className="relative min-w-[200px] flex-1 sm:w-64">
+              <Search
+                size={13}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search name, email or listing…"
+                className="h-9 w-full rounded-lg border border-line bg-surface pl-8.5 pr-3 font-sans text-xs text-ink placeholder:text-ink-muted focus:border-gold-ink focus:outline-none"
+              />
+            </form>
+          )}
+
+          <div
+            role="tablist"
+            aria-label="Filter leads by read status"
+            className="inline-flex h-9 items-center rounded-lg border border-line bg-surface p-0.5"
+          >
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "unread", label: "Unread" },
+                { id: "read", label: "Read" },
+              ] as const
+            ).map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleTabChange(t.id)}
+                  className={cn(
+                    "h-full cursor-pointer rounded-md px-3 font-sans text-xs font-medium transition-colors",
+                    active ? "bg-gold-soft text-gold-ink" : "text-ink-muted hover:text-ink",
+                  )}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded bg-red-500/10 border border-red-500/20
-                        flex items-center gap-2 text-red-400 text-[12px]">
-          <AlertCircle size={14} /> {error}
-          <button onClick={() => setError("")} className="ml-auto cursor-pointer"><X size={12} /></button>
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-red-600/25 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-700">
+          <AlertCircle size={14} className="shrink-0" />
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError("")}
+            className="cursor-pointer opacity-70 hover:opacity-100"
+            aria-label="Dismiss error"
+          >
+            <X size={13} />
+          </button>
         </div>
       )}
 
-      {/* Filters */}
-      <div className="flex items-center gap-3 mb-6 flex-wrap">
-        {isAdmin && (
-          <form onSubmit={handleSearch} className="relative flex-1 min-w-[200px]">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3A3A3A] pointer-events-none" />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name, email or property…"
-              className="w-full h-10 pl-10 pr-4 bg-[#141414] border border-white/[0.07] rounded-[6px]
-                         font-sans text-[13px] text-[#F0EDE6] placeholder:text-[#3A3A3A]
-                         focus:outline-none focus:border-[rgba(201,168,76,0.3)]"
-            />
-          </form>
-        )}
-        <button
-          onClick={() => push({ unread: currentUnread ? null : "true" })}
-          className={`flex items-center gap-2 h-10 px-4 rounded-[6px] font-sans text-[12px] border
-                      transition-all cursor-pointer ${
-                        currentUnread
-                          ? "border-[rgba(201,168,76,0.4)] bg-[rgba(201,168,76,0.08)] text-[#C9A84C]"
-                          : "border-white/[0.07] bg-[#141414] text-[#8A8680] hover:text-[#F0EDE6]"
-                      }`}>
-          <Filter size={13} />
-          Unread only
-        </button>
-      </div>
+      {/* Accordion Table */}
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        {visibleLeads.length === 0 ? (
+          <div className="py-14 text-center">
+            <Mail size={24} className="mx-auto mb-2 text-ink-muted/50" />
+            <p className="font-serif text-base text-ink">
+              {total === 0 && !currentQ && tab === "all" ? "No enquiries yet" : "Nothing to show"}
+            </p>
+            <p className="mt-1 font-sans text-xs text-ink-muted">
+              {tab === "unread"
+                ? "No unread leads."
+                : tab === "read"
+                  ? "No read leads."
+                  : currentQ
+                    ? "No leads match your search."
+                    : "Leads appear when renters enquire."}
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-line">
+            {visibleLeads.map((lead) => {
+              const isOpen = openId === lead.id;
+              const isUnread = !lead.readAt;
+              const displayName = lead.user.name ?? lead.user.email;
 
-      {/* Main layout: list + detail panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-
-        {/* Lead list */}
-        <div className="lg:col-span-2 flex flex-col gap-2">
-          {leads.length === 0 ? (
-            <div className="py-16 text-center">
-              <Mail size={32} className="text-[#2A2A2A] mx-auto mb-3" />
-              <p className="font-serif text-[20px] font-light text-[#3A3A3A]">No enquiries yet</p>
-              <p className="font-sans text-[12px] text-[#2A2A2A] mt-1">
-                {currentUnread ? "No unread leads." : "Leads will appear here when users enquire."}
-              </p>
-            </div>
-          ) : (
-            leads.map((lead) => (
-              <motion.button
-                key={lead.id}
-                layout
-                onClick={() => setSelected(lead)}
-                className={`w-full text-left p-4 rounded-[8px] border transition-all cursor-pointer
-                            ${selected?.id === lead.id
-                              ? "border-[rgba(201,168,76,0.4)] bg-[rgba(201,168,76,0.05)]"
-                              : lead.readAt
-                                ? "border-white/[0.06] bg-[#141414] hover:border-white/[0.12]"
-                                : "border-white/[0.1] bg-[#161616] hover:border-[rgba(201,168,76,0.2)]"
-                            }`}
-              >
-                <div className="flex items-start gap-3">
-                  {/* Avatar */}
-                  <div className="w-9 h-9 rounded-full overflow-hidden bg-[rgba(201,168,76,0.08)]
-                                  border border-[#C9A84C]/20 flex items-center justify-center shrink-0">
-                    {lead.user.image ? (
-                      <Image src={lead.user.image} alt={lead.user.name ?? ""} width={36} height={36}
-                        className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="font-serif text-[13px] text-[#C9A84C]">
-                        {(lead.user.name ?? lead.user.email)[0].toUpperCase()}
+              return (
+                <div key={lead.id} className={cn(isOpen && "bg-paper/60")}>
+                  {/* Compact Inline Trigger Row */}
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenId(isOpen ? null : lead.id)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-paper"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 shrink-0 rounded-full",
+                          isUnread ? "bg-gold" : "bg-transparent",
+                        )}
+                      >
+                        {isUnread && <span className="sr-only">Unread</span>}
                       </span>
-                    )}
-                  </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className={`font-sans text-[13px] truncate ${lead.readAt ? "text-[#8A8680]" : "text-[#F0EDE6] font-medium"}`}>
-                        {lead.user.name ?? lead.user.email}
-                      </p>
-                      {!lead.readAt && (
-                        <span className="w-2 h-2 rounded-full bg-[#C9A84C] shrink-0" />
-                      )}
-                    </div>
-                    <p className="font-sans text-[11px] text-[#5A5750] truncate mt-0.5">
-                      {lead.listing.title}
-                    </p>
-                    <p className="font-sans text-[10px] text-[#3A3A3A] mt-1">
-                      {timeAgo(lead.createdAt)}
-                    </p>
-                  </div>
-                </div>
-              </motion.button>
-            ))
-          )}
-
-          {/* Pagination */}
-          {pages > 1 && (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/[0.05]">
-              <Link href={`${pathname}?${new URLSearchParams({ ...Object.fromEntries(sp), page: String(Math.max(1, page - 1)) })}`}
-                className={`flex items-center gap-1 font-sans text-[12px] no-underline transition-colors
-                            ${page <= 1 ? "text-[#2A2A2A] pointer-events-none" : "text-[#8A8680] hover:text-[#F0EDE6]"}`}>
-                <ChevronLeft size={14} /> Prev
-              </Link>
-              <span className="font-sans text-[12px] text-[#3A3A3A]">{page} / {pages}</span>
-              <Link href={`${pathname}?${new URLSearchParams({ ...Object.fromEntries(sp), page: String(Math.min(pages, page + 1)) })}`}
-                className={`flex items-center gap-1 font-sans text-[12px] no-underline transition-colors
-                            ${page >= pages ? "text-[#2A2A2A] pointer-events-none" : "text-[#8A8680] hover:text-[#F0EDE6]"}`}>
-                Next <ChevronRight size={14} />
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Detail panel */}
-        <div className="lg:col-span-3 lg:sticky lg:top-8 h-fit">
-          <AnimatePresence mode="wait">
-            {selected ? (
-              <motion.div key={selected.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{    opacity: 0, y: 8 }}
-                transition={{ duration: 0.18 }}
-                className="bg-[#141414] border border-white/[0.07] rounded-[10px] overflow-hidden">
-
-                {/* Listing preview */}
-                <div className="flex gap-4 p-5 border-b border-white/[0.06]">
-                  <div className="w-20 h-16 rounded-[6px] overflow-hidden bg-[#1A1A1A] shrink-0">
-                    {selected.listing.images[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={selected.listing.images[0]} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <User size={16} className="text-[#3A3A3A]" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-wider
-                                     text-[#0F0F0F] bg-[#C9A84C] px-2 py-0.5 rounded-[3px]">
-                      {LISTING_TYPE_LABELS[selected.listing.type] ?? selected.listing.type}
-                    </span>
-                    <p className="font-serif text-[16px] font-light text-[#F0EDE6] mt-1.5 leading-snug line-clamp-1">
-                      {selected.listing.title}
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <MapPin size={11} className="text-[#5A5750] shrink-0" />
-                      <span className="font-sans text-[11px] text-[#5A5750]">
-                        {selected.listing.city}, {selected.listing.county}
-                      </span>
-                    </div>
-                    <p className="font-serif text-[15px] text-[#C9A84C] mt-1">
-                      {formatPrice(selected.listing.price)}
-                    </p>
-                  </div>
-                  <Link href={`/properties/${selected.listing.slug}`} target="_blank"
-                    className="shrink-0 w-8 h-8 rounded-[5px] bg-white/[0.04] border border-white/[0.08]
-                               flex items-center justify-center hover:bg-white/[0.08] transition-colors">
-                    <ExternalLink size={13} className="text-[#5A5750]" />
-                  </Link>
-                </div>
-
-                {/* Enquirer details */}
-                <div className="p-5 flex flex-col gap-5">
-                  <div>
-                    <p className="font-sans text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] mb-3">Enquirer</p>
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-11 h-11 rounded-full overflow-hidden bg-[rgba(201,168,76,0.08)]
-                                      border border-[#C9A84C]/20 flex items-center justify-center">
-                        {selected.user.image ? (
-                          <Image src={selected.user.image} alt="" width={44} height={44}
-                            className="w-full h-full object-cover" />
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gold-line bg-gold-soft">
+                        {lead.user.image ? (
+                          <Image
+                            src={lead.user.image}
+                            alt=""
+                            width={28}
+                            height={28}
+                            className="h-full w-full object-cover"
+                          />
                         ) : (
-                          <span className="font-serif text-[15px] text-[#C9A84C]">
-                            {(selected.user.name ?? selected.user.email)[0].toUpperCase()}
+                          <span className="font-serif text-xs font-semibold text-gold-ink">
+                            {displayName[0]?.toUpperCase()}
                           </span>
                         )}
-                      </div>
-                      <div>
-                        <p className="font-sans text-[14px] font-medium text-[#F0EDE6]">
-                          {selected.user.name ?? "—"}
-                        </p>
-                        <p className="font-sans text-[12px] text-[#5A5750]">{selected.user.email}</p>
-                      </div>
-                    </div>
-                    {selected.user.phone && (
-                      <div className="flex items-center gap-2 mb-2">
-                        <Phone size={12} className="text-[#5A5750]" />
-                        <a href={`tel:${selected.user.phone}`}
-                          className="font-sans text-[13px] text-[#8A8680] hover:text-[#C9A84C] transition-colors no-underline">
-                          {selected.user.phone}
-                        </a>
-                      </div>
-                    )}
-                  </div>
+                      </span>
 
-                  {/* Message */}
-                  {selected.message && (
-                    <div className="p-4 rounded-[6px] bg-[#1A1A1A] border border-white/[0.05]">
-                      <p className="font-sans text-[10px] uppercase tracking-[0.1em] text-[#3A3A3A] mb-2">Message</p>
-                      <p className="font-sans text-[13px] text-[#8A8680] leading-relaxed">
-                        {selected.message}
-                      </p>
-                    </div>
-                  )}
 
-                  {/* Meta */}
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[#3A3A3A]">
-                      Received {new Date(selected.createdAt).toLocaleDateString("en-KE", {
-                        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-                      })}
+                      <span className="flex min-w-0 flex-col flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span
+                          className={cn(
+                            "truncate font-sans text-[13px]",
+                            isUnread ? "font-semibold text-ink" : "font-medium text-ink-muted",
+                          )}
+                        >
+                          {displayName}
+                        </span>
+                        <span className="truncate font-sans text-xs text-ink-muted">
+                          {lead.listing.title}
+                        </span>
+                      </span>
                     </span>
-                    <span className={selected.readAt ? "text-[#4CAF7C]" : "text-[#C9A84C]"}>
-                      {selected.readAt ? "Read" : "Unread"}
+
+                    <span className="flex md:flex-col shrink-0 items-center gap-2.5">
+                      <span className="font-sans text-[11px] text-ink-muted">
+                        {timeAgo(lead.createdAt)}
+                      </span>
+                      <ChevronDown
+                        size={15}
+                        className={cn(
+                          "text-ink-muted transition-transform duration-150",
+                          isOpen && "rotate-180 text-ink",
+                        )}
+                      />
                     </span>
-                  </div>
+                  </button>
 
-                  {isAdmin && (
-                    <p className="font-sans text-[11px] text-[#3A3A3A]">
-                      Agent: {selected.listing.agent.name ?? "—"}
-                    </p>
-                  )}
+                  {/* Accordion Body */}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        key="body"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.16 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="grid grid-cols-1 gap-3 border-t border-line bg-paper/80 p-3.5 lg:grid-cols-3">
+                          {/* Contact & Property */}
+                          <div className="min-w-0 space-y-2 rounded-lg border border-line bg-surface p-3.5 lg:col-span-1">
+                            <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                              Contact &amp; Property
+                            </p>
 
-                  {/* Actions */}
-                  <div className="flex gap-2 pt-2 border-t border-white/[0.05]">
-                    {!selected.readAt && (
-                      <button
-                        onClick={(e) => handleMarkRead(selected.id, e)}
-                        disabled={pending}
-                        className="flex-1 flex items-center justify-center gap-2 h-10 rounded-[6px]
-                                   bg-[rgba(201,168,76,0.08)] border border-[rgba(201,168,76,0.2)]
-                                   text-[#C9A84C] font-sans text-[12px] font-medium
-                                   hover:bg-[rgba(201,168,76,0.12)] transition-colors cursor-pointer disabled:opacity-50">
-                        <MailOpen size={14} /> Mark as read
-                      </button>
+                            <div className="flex items-center justify-between gap-2 rounded-md border border-line bg-paper px-2.5 py-1.5 text-xs">
+                              <span className="truncate font-mono text-[11px] text-ink">
+                                {lead.user.email}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(lead.user.email, `${lead.id}-email`)}
+                                className="shrink-0 cursor-pointer text-ink-muted hover:text-ink"
+                                title="Copy email"
+                              >
+                                {copiedKey === `${lead.id}-email` ? (
+                                  <Check size={12} className="text-emerald-700" />
+                                ) : (
+                                  <Copy size={12} />
+                                )}
+                              </button>
+                            </div>
+
+                            {lead.user.phone && (
+                              <div className="flex items-center justify-between gap-2 rounded-md border border-line bg-paper px-2.5 py-1.5 text-xs">
+                                <a
+                                  href={`tel:${lead.user.phone}`}
+                                  className="flex items-center gap-1.5 font-medium text-ink no-underline hover:text-gold-ink"
+                                >
+                                  <Phone size={11} className="text-gold-ink" />
+                                  {lead.user.phone}
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(lead.user.phone!, `${lead.id}-phone`)}
+                                  className="shrink-0 cursor-pointer text-ink-muted hover:text-ink"
+                                  title="Copy phone"
+                                >
+                                  {copiedKey === `${lead.id}-phone` ? (
+                                    <Check size={12} className="text-emerald-700" />
+                                  ) : (
+                                    <Copy size={12} />
+                                  )}
+                                </button>
+                              </div>
+                            )}
+
+                            <div className="space-y-1.5 border-t border-line pt-2.5 text-xs text-ink-muted">
+                              <p className="font-medium text-ink">{lead.listing.title}</p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink">
+                                  {LISTING_TYPE_LABELS[lead.listing.type] ?? lead.listing.type}
+                                </span>
+                                <span className="font-serif text-xs font-medium text-gold-ink">
+                                  {formatPrice(lead.listing.price)}
+                                </span>
+                              </div>
+                              <p className="flex items-center gap-1.5 text-[11px]">
+                                <MapPin size={11} className="shrink-0" />
+                                {lead.listing.city}, {lead.listing.county}
+                              </p>
+                              <p className="flex items-center gap-1.5 text-[11px]">
+                                <Calendar size={11} className="shrink-0" />
+                                {formatDate(lead.createdAt)}
+                              </p>
+                              {isAdmin && lead.listing.agent.name && (
+                                <p className="text-[11px]">Agent: {lead.listing.agent.name}</p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Message & Actions */}
+                          <div className="flex min-w-0 flex-col justify-between rounded-lg border border-line bg-surface p-3.5 lg:col-span-2">
+                            <div>
+                              <p className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                                Message
+                              </p>
+                              <div className="min-h-[84px] break-words rounded-md border border-line bg-paper p-3">
+                                {lead.message ? (
+                                  <p className="whitespace-pre-line font-sans text-xs leading-relaxed text-ink">
+                                    {lead.message}
+                                  </p>
+                                ) : (
+                                  <p className="font-sans text-xs italic text-ink-muted">
+                                    No message attached.
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                  href={`mailto:${lead.user.email}?subject=Re: ${encodeURIComponent(
+                                    lead.listing.title,
+                                  )}`}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-gold px-3 font-sans text-xs font-semibold text-ink no-underline transition-colors hover:bg-gold-light"
+                                >
+                                  <Mail size={12} /> Reply by email
+                                </a>
+
+                                {lead.user.phone && (
+                                  <a
+                                    href={`https://wa.me/${lead.user.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                      `Hello ${lead.user.name ?? ""}, regarding your enquiry on ${lead.listing.title}`,
+                                    )}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-paper px-3 font-sans text-xs font-medium text-ink no-underline transition-colors hover:border-gold-ink"
+                                  >
+                                    WhatsApp
+                                  </a>
+                                )}
+
+                                <Link
+                                  href={`/properties/${lead.listing.slug}`}
+                                  target="_blank"
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-paper px-3 font-sans text-xs font-medium text-ink no-underline transition-colors hover:border-gold-ink"
+                                >
+                                  <ExternalLink size={12} /> View listing
+                                </Link>
+                              </div>
+
+                              <div className="ml-auto flex items-center gap-1.5">
+                                {isUnread ? (
+                                  <button
+                                    type="button"
+                                    disabled={pending}
+                                    onClick={() => handleMarkRead(lead.id)}
+                                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-gold-line bg-gold-soft px-2.5 font-sans text-xs font-medium text-gold-ink transition-colors hover:bg-gold hover:text-ink disabled:opacity-50"
+                                  >
+                                    <MailOpen size={12} /> Mark as read
+                                  </button>
+                                ) : (
+                                  <span className="inline-flex h-8 items-center gap-1 px-2 font-sans text-xs text-emerald-700">
+                                    <Check size={12} /> Read
+                                  </span>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteTarget(lead.id)}
+                                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-red-600/20 bg-red-600/5 px-2.5 font-sans text-xs font-medium text-red-700 transition-colors hover:bg-red-600/15"
+                                >
+                                  <Trash2 size={12} /> Delete
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
                     )}
-                    <a href={`mailto:${selected.user.email}?subject=Re: ${encodeURIComponent(selected.listing.title)}`}
-                      className="flex-1 flex items-center justify-center gap-2 h-10 rounded-[6px]
-                                 bg-[#C9A84C] text-[#0F0F0F] font-sans text-[12px] font-bold
-                                 hover:bg-[#E2C47A] transition-colors no-underline">
-                      <Mail size={14} /> Reply by email
-                    </a>
-                    <button
-                      onClick={(e) => handleDelete(selected.id, e)}
-                      disabled={deleting === selected.id}
-                      className="w-10 h-10 rounded-[6px] border border-red-500/10 bg-red-500/5
-                                 flex items-center justify-center text-red-500/50 hover:text-red-400
-                                 hover:border-red-500/20 transition-colors cursor-pointer disabled:opacity-40">
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+                  </AnimatePresence>
                 </div>
-              </motion.div>
-            ) : (
-              <motion.div key="empty"
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="h-64 flex flex-col items-center justify-center gap-3
-                           bg-[#141414] border border-white/[0.05] rounded-[10px]">
-                <MailOpen size={28} className="text-[#2A2A2A]" />
-                <p className="font-sans text-[13px] text-[#3A3A3A]">Select an enquiry to view details</p>
-              </motion.div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Pagination Footer */}
+        {total > 0 && (
+          <div className="flex flex-col items-center justify-between gap-2.5 border-t border-line bg-paper px-4 py-2.5 sm:flex-row">
+            <p className="font-sans text-xs text-ink-muted">
+              {tab === "read"
+                ? `${visibleLeads.length} read on this page`
+                : items.length > 0
+                  ? `Showing ${firstShown}–${lastShown} of ${total.toLocaleString()}`
+                  : "No results"}
+            </p>
+
+            {pages > 1 && (
+              <nav aria-label="Pagination" className="flex items-center gap-1">
+                <Link
+                  href={pageHref(Math.max(1, page - 1))}
+                  aria-label="Previous page"
+                  aria-disabled={page <= 1}
+                  tabIndex={page <= 1 ? -1 : undefined}
+                  className={cn(
+                    "flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:text-ink",
+                    page <= 1 && "pointer-events-none opacity-40",
+                  )}
+                >
+                  <ChevronLeft size={13} />
+                </Link>
+
+                {pageList(page, pages).map((n, i) =>
+                  n === "gap" ? (
+                    <span key={`gap-${i}`} className="px-1 font-sans text-xs text-ink-muted">
+                      …
+                    </span>
+                  ) : (
+                    <Link
+                      key={n}
+                      href={pageHref(n)}
+                      aria-current={n === page ? "page" : undefined}
+                      className={cn(
+                        "flex h-7 min-w-7 items-center justify-center rounded-md px-2 font-sans text-xs font-medium no-underline",
+                        n === page ? "bg-gold-soft text-gold-ink" : "text-ink-muted hover:text-ink",
+                      )}
+                    >
+                      {n}
+                    </Link>
+                  ),
+                )}
+
+                <Link
+                  href={pageHref(Math.min(pages, page + 1))}
+                  aria-label="Next page"
+                  aria-disabled={page >= pages}
+                  tabIndex={page >= pages ? -1 : undefined}
+                  className={cn(
+                    "flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:text-ink",
+                    page >= pages && "pointer-events-none opacity-40",
+                  )}
+                >
+                  <ChevronRight size={13} />
+                </Link>
+              </nav>
             )}
-          </AnimatePresence>
-        </div>
+          </div>
+        )}
       </div>
+
+      {/* Delete Confirmation */}
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent className="rounded-lg border-line bg-paper text-ink">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif text-xl font-normal text-ink">
+              Delete enquiry?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-ink-muted">
+              This lead will be permanently removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={deleting}
+              className="rounded-md border-line bg-surface text-xs text-ink hover:bg-paper"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteLead}
+              disabled={deleting}
+              className="rounded-md border border-red-600/25 bg-red-600/10 text-xs text-red-700 hover:bg-red-600/20"
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

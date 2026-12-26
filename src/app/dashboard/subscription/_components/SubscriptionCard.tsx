@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { format } from "date-fns";
-import { Loader2, AlertCircle, CheckCircle2, XCircle, Calendar, CreditCard } from "lucide-react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { format, isValid } from "date-fns";
+import {
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Calendar,
+  CreditCard,
+} from "lucide-react";
 import {
   Card,
   CardContent,
@@ -31,8 +39,8 @@ type Subscription = {
   id: string;
   plan: string;
   status: string;
-  trialEndsAt: Date | null;
-  currentPeriodEnd: Date | null;
+  trialEndsAt: Date | string | null;
+  currentPeriodEnd: Date | string | null;
   paystackCustomerId: string | null;
   paystackSubscriptionId: string | null;
 };
@@ -43,40 +51,38 @@ const PLAN_LABELS: Record<string, string> = {
   PRO: "Pro",
 };
 
-const STATUS_CONFIG: Record<string, {
-  label: string;
-  icon: typeof CheckCircle2;
-  color: string;
-  badge: "default" | "secondary" | "destructive";
-  bgColor: string;
-}> = {
+const STATUS_CONFIG: Record<
+  string,
+  {
+    label: string;
+    icon: typeof CheckCircle2;
+    className: string;
+    barClassName: string;
+  }
+> = {
   ACTIVE: {
     label: "Active",
     icon: CheckCircle2,
-    color: "text-amber-500",
-    badge: "default",
-    bgColor: "bg-green-500/10 border-green-500/20"
+    className: "border-emerald-600/25 bg-emerald-600/10 text-emerald-700",
+    barClassName: "bg-emerald-600/60",
   },
   TRIALING: {
     label: "Trial",
     icon: CheckCircle2,
-    color: "text-blue-500",
-    badge: "secondary",
-    bgColor: "bg-blue-500/10 border-blue-500/20"
+    className: "border-sky-600/25 bg-sky-600/10 text-sky-700",
+    barClassName: "bg-sky-600/60",
   },
   CANCELLED: {
     label: "Cancelled",
     icon: XCircle,
-    color: "text-red-500",
-    badge: "destructive",
-    bgColor: "bg-red-500/10 border-red-500/20"
+    className: "border-red-600/25 bg-red-600/10 text-red-700",
+    barClassName: "bg-red-600/60",
   },
   PAST_DUE: {
     label: "Past Due",
     icon: AlertCircle,
-    color: "text-yellow-600",
-    badge: "secondary",
-    bgColor: "bg-yellow-500/10 border-yellow-500/20"
+    className: "border-amber-600/25 bg-amber-600/10 text-amber-800",
+    barClassName: "bg-amber-600/60",
   },
 };
 
@@ -85,18 +91,75 @@ interface Props {
   userId: string;
 }
 
-export function SubscriptionCard({ subscription, userId }: Props) {
+function formatPlanDate(value: Date | string | null): string {
+  if (!value) return "—";
+  const parsed = value instanceof Date ? value : new Date(value);
+  return isValid(parsed) ? format(parsed, "PPP") : "—";
+}
+
+function toDateOrNull(value: Date | string | null): Date | null {
+  if (!value) return null;
+  const parsed = value instanceof Date ? value : new Date(value);
+  return isValid(parsed) ? parsed : null;
+}
+
+export function SubscriptionCard({ subscription }: Props) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [optimisticStatus, setOptimisticStatus] = useState<string | null>(null);
+
+  if (!subscription) {
+    return (
+      <Card className="border-line bg-surface shadow-card">
+        <CardHeader>
+          <CardTitle className="font-serif text-xl font-normal text-ink">
+            No active subscription
+          </CardTitle>
+          <CardDescription className="text-ink-muted">
+            Choose a plan below to start listing your properties and access premium features.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const effectiveStatus = optimisticStatus ?? subscription.status;
+  const trialEndsAt = toDateOrNull(subscription.trialEndsAt);
+  const currentPeriodEnd = toDateOrNull(subscription.currentPeriodEnd);
+  const now = new Date();
+
+  const trialExpired =
+    effectiveStatus === "TRIALING" && trialEndsAt !== null && trialEndsAt <= now;
+
+  const statusCfg = trialExpired
+    ? {
+        label: "Trial expired",
+        icon: AlertCircle,
+        className: "border-amber-600/25 bg-amber-600/10 text-amber-800",
+        barClassName: "bg-amber-600/60",
+      }
+    : STATUS_CONFIG[effectiveStatus] ?? STATUS_CONFIG.PAST_DUE;
+
+  const StatusIcon = statusCfg.icon;
+  const canCancel =
+    Boolean(subscription.paystackSubscriptionId) &&
+    (effectiveStatus === "ACTIVE" ||
+      (effectiveStatus === "TRIALING" && !trialExpired));
 
   const handleCancel = async () => {
-    if (!subscription?.paystackSubscriptionId) return;
+    if (!subscription.paystackSubscriptionId) return;
     setLoading(true);
     try {
       const res = await cancelSubscription(subscription.paystackSubscriptionId);
       if (res.success) {
+        setOptimisticStatus("CANCELLED");
         toast.success("Subscription cancelled. Access remains until period end.");
         setCancelDialogOpen(false);
+        startTransition(() => {
+          router.refresh();
+        });
       } else {
         toast.error(res.error ?? "Failed to cancel. Please try again.");
       }
@@ -105,73 +168,39 @@ export function SubscriptionCard({ subscription, userId }: Props) {
     }
   };
 
-  if (!subscription) {
-    return (
-      <Card className="border-white/5 bg-[#141414]">
-        <CardHeader>
-          <CardTitle style={{ color: "#F0EDE6" }}>No active subscription</CardTitle>
-          <CardDescription style={{ color: "#8A8680" }}>
-            Choose a plan below to start listing your properties and access premium features.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-
-  const trialExpired =
-    subscription.status === "TRIALING" &&
-    subscription.trialEndsAt &&
-    new Date(subscription.trialEndsAt) <= new Date();
-
-  const statusCfg =
-    trialExpired
-      ? {
-        label: "Trial expired",
-        icon: AlertCircle,
-        color: "text-yellow-500",
-        badge: "destructive" as const,
-        bgColor: "bg-yellow-500/10 border-yellow-500/20",
-      }
-      : STATUS_CONFIG[subscription.status] ?? STATUS_CONFIG.PAST_DUE;
-  const StatusIcon = statusCfg.icon;
-  const canCancel =
-    subscription.status === "ACTIVE" ||
-    (subscription.status === "TRIALING" && !trialExpired);
+  const busy = loading || isPending;
 
   return (
-    <Card className="border-white/5 wr-bg-card overflow-hidden">
-      <div className={cn("h-1 w-full", statusCfg.bgColor)} />
-      <CardHeader className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+    <Card className="overflow-hidden border-line bg-surface shadow-card">
+      <div className={cn("h-1 w-full", statusCfg.barClassName)} />
+      <CardHeader className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-          <div className="flex flex-wrap items-center gap-3 mb-2">
-            <CardTitle className="text-xl font-serif" style={{ color: "#F0EDE6" }}>
+          <div className="mb-2 flex flex-wrap items-center gap-3">
+            <CardTitle className="font-serif text-2xl font-normal text-ink">
               {PLAN_LABELS[subscription.plan] ?? subscription.plan} Plan
             </CardTitle>
             <Badge
               variant="outline"
-              className={cn(
-                "text-[11px] px-2 py-0.5 border",
-                statusCfg.bgColor,
-                statusCfg.color
-              )}
+              className={cn("border px-2.5 py-0.5 text-[11px]", statusCfg.className)}
             >
-              <StatusIcon className="w-3 h-3 mr-1 inline" />
+              <StatusIcon className="mr-1 inline h-3 w-3" />
               {statusCfg.label}
             </Badge>
           </div>
 
-          <CardDescription style={{ color: "#8A8680" }} className="flex items-start gap-1.5">
-            <Calendar className="w-4 h-4 shrink-0 mt-0.5" />
+          <CardDescription className="flex items-start gap-1.5 text-ink-muted">
+            <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-gold-ink" />
             <span>
-              {subscription.status === "ACTIVE" &&
-                `Renews on ${subscription.currentPeriodEnd ? format(new Date(subscription.currentPeriodEnd), "PPP") : "—"}`}
-              {subscription.status === "TRIALING" && !trialExpired &&
-                `Trial ends ${subscription.trialEndsAt ? format(new Date(subscription.trialEndsAt), "PPP") : "—"}`}
+              {effectiveStatus === "ACTIVE" &&
+                `Renews on ${formatPlanDate(currentPeriodEnd)}`}
+              {effectiveStatus === "TRIALING" &&
+                !trialExpired &&
+                `Trial ends ${formatPlanDate(trialEndsAt)}`}
               {trialExpired &&
-                `Trial expired on ${subscription.trialEndsAt ? format(new Date(subscription.trialEndsAt), "PPP") : "—"}. Please choose a plan to continue.`}
-              {subscription.status === "CANCELLED" &&
-                `Access until ${subscription.currentPeriodEnd ? format(new Date(subscription.currentPeriodEnd), "PPP") : "—"}`}
-              {subscription.status === "PAST_DUE" &&
+                `Trial expired on ${formatPlanDate(trialEndsAt)}. Please choose a plan to continue.`}
+              {effectiveStatus === "CANCELLED" &&
+                `Access until ${formatPlanDate(currentPeriodEnd)}`}
+              {effectiveStatus === "PAST_DUE" &&
                 "Payment failed — please update your payment method to continue."}
             </span>
           </CardDescription>
@@ -183,43 +212,35 @@ export function SubscriptionCard({ subscription, userId }: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={loading}
-                className="border-white/10 hover:border-[#C9A84C]/30"
-                style={{ color: "#8A8680" }}
-                onMouseEnter={(e) => e.currentTarget.style.color = "#F0EDE6"}
-                onMouseLeave={(e) => e.currentTarget.style.color = "#8A8680"}
+                disabled={busy}
+                className="border-line bg-paper text-ink-muted hover:border-gold-ink hover:text-ink"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Cancel plan"}
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancel plan"}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-[#141414] border-white/10">
+            <AlertDialogContent className="border-line bg-paper text-ink">
               <AlertDialogHeader>
-                <AlertDialogTitle style={{ color: "#F0EDE6" }}>Cancel your subscription?</AlertDialogTitle>
-                <AlertDialogDescription style={{ color: "#8A8680" }}>
-                  You'll keep access until{" "}
-                  <span style={{ color: "#F0EDE6" }} className="font-medium">
-                    {subscription.currentPeriodEnd
-                      ? format(new Date(subscription.currentPeriodEnd), "PPP")
+                <AlertDialogTitle className="font-serif text-2xl font-normal text-ink">
+                  Cancel your subscription?
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-ink-muted">
+                  You&apos;ll keep access until{" "}
+                  <span className="font-medium text-ink">
+                    {currentPeriodEnd
+                      ? format(currentPeriodEnd, "PPP")
                       : "the end of your billing period"}
                   </span>
-                  . After that, your listings will be paused and you won't be charged again.
+                  . After that, your listings will be paused and you won&apos;t be charged again.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel
-                  className="bg-transparent border-white/10 hover:bg-white/5"
-                  style={{ color: "#8A8680" }}
-                  onMouseEnter={(e) => e.currentTarget.style.color = "#F0EDE6"}
-                  onMouseLeave={(e) => e.currentTarget.style.color = "#8A8680"}
-                >
+                <AlertDialogCancel className="border-line bg-surface text-ink hover:bg-paper">
                   Keep subscription
                 </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleCancel}
-                  className="bg-red-500/10 border border-red-500/20 hover:bg-red-500/20"
-                  style={{ color: "#ef4444" }}
-                  onMouseEnter={(e) => e.currentTarget.style.color = "#f87171"}
-                  onMouseLeave={(e) => e.currentTarget.style.color = "#ef4444"}
+                  disabled={busy}
+                  className="border border-red-600/25 bg-red-600/10 text-red-700 hover:bg-red-600/20"
                 >
                   Yes, cancel
                 </AlertDialogAction>
@@ -229,25 +250,25 @@ export function SubscriptionCard({ subscription, userId }: Props) {
         )}
       </CardHeader>
 
-      <CardContent className="border-t border-white/5 pt-6">
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-sm">
+      <CardContent className="border-t border-line pt-6">
+        <dl className="grid grid-cols-2 gap-6 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-xs uppercase tracking-wider mb-1" style={{ color: "#8A8680" }}>Plan</dt>
-            <dd className="font-medium flex items-center gap-2" style={{ color: "#F0EDE6" }}>
+            <dt className="mb-1 text-xs uppercase tracking-wider text-ink-muted">Plan</dt>
+            <dd className="font-medium text-ink">
               {PLAN_LABELS[subscription.plan] ?? subscription.plan}
             </dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wider mb-1" style={{ color: "#8A8680" }}>Billing</dt>
-            <dd className="font-medium" style={{ color: "#F0EDE6" }}>Monthly</dd>
+            <dt className="mb-1 text-xs uppercase tracking-wider text-ink-muted">Billing</dt>
+            <dd className="font-medium text-ink">Monthly</dd>
           </div>
           {subscription.paystackCustomerId && (
             <div className="col-span-2">
-              <dt className="text-xs uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: "#8A8680" }}>
-                <CreditCard className="w-3 h-3" />
+              <dt className="mb-1 flex items-center gap-1 text-xs uppercase tracking-wider text-ink-muted">
+                <CreditCard className="h-3 w-3" />
                 Customer ID
               </dt>
-              <dd className="font-mono text-xs truncate" style={{ color: "#8A8680" }}>
+              <dd className="truncate font-mono text-xs text-ink-muted">
                 {subscription.paystackCustomerId}
               </dd>
             </div>
@@ -257,4 +278,3 @@ export function SubscriptionCard({ subscription, userId }: Props) {
     </Card>
   );
 }
-

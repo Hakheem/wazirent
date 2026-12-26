@@ -3,11 +3,6 @@ import prisma from "@/lib/prisma";
 import { addDays } from "date-fns";
 import { FEATURED_DURATION_DAYS } from "@/lib/featured-config";
 
-// This route handles the browser redirect after Paystack payment.
-// All DB writes (featuredUntil, subscription upsert) are handled by
-// the webhook at /api/paystack/webhook which fires reliably server-to-server.
-// We verify here too as a belt-and-suspenders fallback.
-
 const APP = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 async function verifyPaystackTransaction(reference: string) {
@@ -77,11 +72,8 @@ async function applyFeaturedFallback(
       where: { id: listingId },
       data: { featuredUntil: addDays(base, FEATURED_DURATION_DAYS) },
     });
-  } catch (err) {
-    console.error(
-      "[paystack/callback] Failed to apply featured listing fallback:",
-      err,
-    );
+  } catch {
+    // Webhook handles primary fulfillment; fallback failure shouldn't break redirect.
   }
 }
 
@@ -100,7 +92,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(`${APP}/dashboard/listings?payment=failed`);
     }
 
-    // Route back to the right page based on payment type
     if (paymentType === "featured") {
       await applyFeaturedFallback(reference, txn);
       return NextResponse.redirect(
@@ -110,13 +101,13 @@ export async function GET(req: NextRequest) {
 
     if (paymentType === "subscription") {
       return NextResponse.redirect(
-        `${APP}/dashboard?payment=success&type=subscription`,
+        `${APP}/dashboard/subscription?payment=success&type=subscription`,
       );
     }
 
     return NextResponse.redirect(`${APP}/dashboard?payment=success`);
-  } catch (err) {
-    console.error("[paystack/callback]", err);
+  } catch {
     return NextResponse.redirect(`${APP}/dashboard/listings?payment=error`);
   }
 }
+

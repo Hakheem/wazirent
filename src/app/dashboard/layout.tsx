@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import prisma  from "../../lib/prisma";
 import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import prisma from "@/lib/prisma";
 import Sidebar from "./_components/Sidebar";
 import DashboardTopbar from "./_components/DashboardTopbar";
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
 
@@ -14,20 +18,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (role === "AGENT") {
     const dbUser = await prisma.user.findUnique({
-      where:  { id: session.user.id },
+      where: { id: session.user.id },
       select: { onboardingComplete: true },
     });
     if (!dbUser?.onboardingComplete) redirect("/onboarding");
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0F0F0F]">
+    <div className="flex min-h-screen bg-paper text-ink">
       <Sidebar />
-      <div className="flex flex-col flex-1 min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         <DashboardTopbar />
-        <main className="flex-1 p-6 lg:p-8">
-          {children}
-        </main>
+        <main className="flex-1 p-5 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

@@ -7,8 +7,16 @@ import { motion } from "framer-motion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { signOut, useSession } from "@/lib/auth-client";
 import {
-  LayoutDashboard, Building2, Plus, Users,
-  BarChart2, CreditCard, Settings, LogOut, Home,
+  LayoutDashboard,
+  Building2,
+  Plus,
+  Users,
+  BarChart2,
+  CreditCard,
+  Receipt,
+  Settings,
+  LogOut,
+  Home,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -20,37 +28,45 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 const NAV = [
-  { href: "/dashboard",              label: "Overview",     Icon: LayoutDashboard },
-  { href: "/dashboard/listings",     label: "My Listings",  Icon: Building2       },
-  { href: "/dashboard/listings/new", label: "Add Listing",  Icon: Plus            },
-  { href: "/dashboard/leads",        label: "Leads",        Icon: Users           },
-  { href: "/dashboard/analytics",    label: "Analytics",    Icon: BarChart2       },
+  { href: "/dashboard", label: "Overview", Icon: LayoutDashboard },
+  { href: "/dashboard/listings", label: "My Listings", Icon: Building2 },
+  { href: "/dashboard/listings/new", label: "Add Listing", Icon: Plus },
+  { href: "/dashboard/leads", label: "Leads", Icon: Users },
+  { href: "/dashboard/analytics", label: "Analytics", Icon: BarChart2 },
 ];
 
 const ACCOUNT_NAV = [
-  { href: "/dashboard/subscription", label: "Subscription", Icon: CreditCard  },
-  { href: "/dashboard/settings",     label: "Settings",     Icon: Settings    },
+  { href: "/dashboard/subscription", label: "Subscription", Icon: CreditCard },
+  { href: "/dashboard/payments", label: "Payments", Icon: Receipt },
+  { href: "/dashboard/settings", label: "Settings", Icon: Settings },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const router   = useRouter();
+  const router = useRouter();
   const { data } = useSession();
-  const user     = data?.user;
-  const role     = (user as { role?: string })?.role ?? "USER";
+  const user = data?.user;
+  const role = (user as { role?: string })?.role ?? "USER";
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
     : "A";
 
   async function handleLogout() {
     setIsLoggingOut(true);
-    await signOut({ 
-      fetchOptions: { 
+    await signOut({
+      fetchOptions: {
         onSuccess: () => {
           router.refresh();
           setShowLogoutDialog(false);
@@ -58,38 +74,60 @@ export default function Sidebar() {
         },
         onError: () => {
           setIsLoggingOut(false);
-        }
-      } 
+        },
+      },
     });
   }
 
   function isActive(href: string) {
-    return href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+    return href === "/dashboard"
+      ? pathname === "/dashboard"
+      : pathname.startsWith(href);
   }
 
-  function NavItem({ href, label, Icon }: { href: string; label: string; Icon: React.ElementType }) {
+  function NavItem({
+    href,
+    label,
+    Icon,
+  }: {
+    href: string;
+    label: string;
+    Icon: React.ElementType;
+  }) {
     const active = isActive(href);
     return (
-      <Link href={href}
-        className="relative flex items-center gap-3 px-3 py-2.5 rounded-[5px] no-underline
-                   transition-all duration-150 cursor-pointer group"
-        style={{
-          backgroundColor: active ? "rgba(201,168,76,0.08)" : "transparent",
-        }}>
-        {active && (
-          <motion.span layoutId="active-pill"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-4 rounded-r-full bg-[#C9A84C]"
-            transition={{ type: "spring", stiffness: 400, damping: 35 }} />
+      <Link
+        href={href}
+        className={cn(
+          "group relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 no-underline transition-colors duration-150",
+          active ? "bg-gold-soft/70 text-gold-ink" : "text-ink-muted hover:bg-paper hover:text-ink",
         )}
-        <Icon size={15} strokeWidth={active ? 2 : 1.5} className="shrink-0 transition-colors duration-150"
-          style={{ color: active ? "#C9A84C" : "#8A8680" }} />
-        <span className="font-sans text-[13px] transition-colors duration-150 group-hover:text-[#F0EDE6]"
-          style={{ fontWeight: active ? 500 : 400, color: active ? "#C9A84C" : "#8A8680" }}>
+      >
+        {active && (
+          <motion.span
+            layoutId="dashboard-active-pill"
+            className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-gold-ink"
+            transition={{ type: "spring", stiffness: 400, damping: 35 }}
+          />
+        )}
+        <Icon
+          size={16}
+          strokeWidth={active ? 2 : 1.6}
+          className={cn(
+            "shrink-0 transition-colors duration-150",
+            active ? "text-gold-ink" : "text-ink-muted group-hover:text-ink",
+          )}
+        />
+        <span
+          className={cn(
+            "font-sans text-[13px] transition-colors duration-150",
+            active ? "font-semibold text-ink" : "font-normal",
+          )}
+        >
           {label}
         </span>
         {href === "/dashboard/listings/new" && !active && (
-          <span className="ml-auto font-sans text-[10px] tracking-[0.06em] uppercase px-1.5 py-0.5 rounded-[3px]"
-            style={{ backgroundColor: "rgba(201,168,76,0.1)", color: "rgba(201,168,76,0.6)" }}>
+          <span className="ml-auto rounded bg-gold-soft px-1.5 py-0.5 font-sans text-[10px] font-medium uppercase tracking-[0.06em] text-gold-ink">
             New
           </span>
         )}
@@ -99,85 +137,96 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className="hidden lg:flex flex-col w-[240px] shrink-0 h-screen sticky top-0
-                        bg-[#0C0C0C] border-r border-white/[0.06] overflow-hidden">
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-hidden border-r border-line bg-surface lg:flex">
+        {/* Logo */}
+        <div className="flex h-[64px] shrink-0 items-center my-auto gap-2.5 border-b border-line px-4">
+          <Link href="/" className="flex cursor-pointer items-center gap-2.5 no-underline">
+   <Image
+  src="/wazi_darklogo.jpg"
+  alt="WaziRent logo"
+  width={100}
+  height={28}
+/>
 
-        {/* Logo - Fixed */}
-        <div className="flex items-center gap-2.5 px-6 h-[64px] border-b border-white/[0.06] shrink-0">
-          <Link href="/" className="flex items-center gap-2.5 no-underline cursor-pointer">
-            <div className="w-7 h-7 bg-[#C9A84C] rounded-[2px] flex items-center justify-center text-[#0F0F0F] shrink-0">
-              <Home size={13} strokeWidth={2} />
-            </div>
-            <span className="font-serif text-[18px] font-medium text-[#F0EDE6] tracking-[0.02em]">
-              Wazi<span className="text-[#C9A84C]">Rent</span>
-            </span>
           </Link>
         </div>
 
-        {/* Nav - Scrollable */}
-        <nav className="flex flex-col gap-0.5 px-3 pt-4 flex-1 overflow-y-auto">
-          <p className="font-sans text-[10px] tracking-[0.1em] uppercase px-3 mb-2" style={{ color: "#3A3A3A" }}>
+        {/* Nav */}
+        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pt-5">
+          <p className="mb-2 px-3 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted/70">
             Workspace
           </p>
-          {NAV.map((item) => <NavItem key={item.href} {...item} />)}
+          {NAV.map((item) => (
+            <NavItem key={item.href} {...item} />
+          ))}
 
-          <div className="my-3 border-t border-white/[0.05]" />
+          <div className="my-4 border-t border-line" />
 
-          <p className="font-sans text-[10px] tracking-[0.1em] uppercase px-3 mb-2" style={{ color: "#3A3A3A" }}>
+          <p className="mb-2 mt-4 px-3  font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted/70">
             Account
           </p>
-          {ACCOUNT_NAV.map((item) => <NavItem key={item.href} {...item} />)}
+          {ACCOUNT_NAV.map((item) => (
+            <NavItem key={item.href} {...item} />
+          ))}
         </nav>
 
-        {/* User card - Fixed with Danger Style */}
-        <div className="px-3 pb-4 pt-3 border-t border-white/[0.06] shrink-0">
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-[5px] hover:bg-white/[0.03] transition-colors duration-150">
-            <Avatar className="h-8 w-8 ring-1 ring-[#C9A84C]/30 shrink-0">
+        {/* User Card */}
+        <div className="shrink-0 border-t border-line px-3 pb-4 pt-3">
+          <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-paper">
+            <Avatar className="h-8 w-8 shrink-0 ring-1 ring-gold-line">
               <AvatarImage src={user?.image ?? ""} alt={user?.name ?? ""} />
-              <AvatarFallback className="bg-[#1A1208] text-[#C9A84C] text-[11px] font-medium">
+              <AvatarFallback className="bg-gold-soft text-[11px] font-semibold text-gold-ink">
                 {initials}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
-              <p className="font-sans text-[12px] font-medium truncate leading-tight" style={{ color: "#F0EDE6" }}>
+              <p className="truncate font-sans text-[12px] font-medium leading-tight text-ink">
                 {user?.name ?? "Agent"}
               </p>
-              <p className="font-sans text-[10px] truncate leading-tight mt-0.5"
-                style={{ color: role === "ADMIN" ? "rgba(201,168,76,0.6)" : "#3A3A3A" }}>
+              <p
+                className={cn(
+                  "mt-0.5 truncate font-sans text-[10px] leading-tight",
+                  role === "ADMIN" ? "font-medium text-gold-ink" : "text-ink-muted",
+                )}
+              >
                 {role === "ADMIN" ? "Admin" : role === "AGENT" ? "Agent" : "Member"}
               </p>
             </div>
-            <button 
+            <button
+              type="button"
               onClick={() => setShowLogoutDialog(true)}
-              className="hover:text-red-400 transition-colors duration-150 cursor-pointer
-                         bg-transparent border-none p-1 rounded shrink-0 group"
-              style={{ color: "#3A3A3A" }}
-              title="Sign out">
-              <LogOut size={14} strokeWidth={1.5} className="group-hover:text-red-400 transition-colors" />
-            </button> 
+              className="group shrink-0 cursor-pointer rounded border-none bg-transparent p-1.5 text-ink-muted transition-colors duration-150 hover:bg-red-600/10 hover:text-red-700"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut size={14} strokeWidth={1.6} />
+            </button>
           </div>
         </div>
       </aside>
 
-      {/* Logout Confirmation Dialog */}
+      {/* Logout Confirmation */}
       <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
-        <AlertDialogContent style={{ backgroundColor: "#0F0F0F", borderColor: "rgba(255,255,255,0.06)", color: "#F0EDE6" }}>
+        <AlertDialogContent className="border-line bg-paper text-ink">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-[#F0EDE6]">Confirm Logout</AlertDialogTitle>
-            <AlertDialogDescription className="text-[#8A8680]">
-              Are you sure you want to sign out? You'll need to sign in again to access your account.
+            <AlertDialogTitle className="font-serif text-2xl font-normal text-ink">
+              Confirm Logout
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-ink-muted">
+              Are you sure you want to sign out? You&apos;ll need to sign in again to access your
+              account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel 
-              className="bg-transparent border border-white/10 text-[#8A8680] hover:bg-white/5 hover:text-[#F0EDE6]"
+            <AlertDialogCancel
+              className="border-line bg-surface text-ink hover:bg-paper"
               disabled={isLoggingOut}
             >
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleLogout}
-              className="bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:text-red-300"
+              className="border border-red-600/25 bg-red-600/10 text-red-700 hover:bg-red-600/20"
               disabled={isLoggingOut}
             >
               {isLoggingOut ? "Signing out..." : "Yes, sign out"}

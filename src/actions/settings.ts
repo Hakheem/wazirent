@@ -8,21 +8,21 @@ import { revalidatePath } from "next/cache";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type ProfileData = {
-  id:    string;
-  name:  string;
+  id: string;
+  name: string;
   email: string;
   phone: string | null;
-  bio:   string | null;
+  bio: string | null;
   image: string | null;
-  role:  string;
-  plan:  string | null;
+  role: string;
+  plan: string | null;
 };
 
 export type SubscriptionInfo = {
-  plan:              string | null;
-  status:            string | null;
-  nextPaymentDate:   string | null;
-  subscriptionCode:  string | null;
+  plan: string | null;
+  status: string | null;
+  nextPaymentDate: string | null;
+  subscriptionCode: string | null;
 };
 
 export type ActionResult =
@@ -35,65 +35,80 @@ export async function getProfile(): Promise<ProfileData | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
 
-  const user = await prisma.user.findUnique({
-    where:  { id: session.user.id },
-    select: { id: true, name: true, email: true, phone: true, image: true },
-  });
+  const [user, sub] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, name: true, email: true, phone: true, image: true },
+    }),
+    prisma.subscription.findFirst({
+      where: { userId: session.user.id },
+      orderBy: { updatedAt: "desc" },
+      select: { plan: true },
+    }),
+  ]);
   if (!user) return null;
 
   const role = (session.user as { role?: string }).role ?? "USER";
-
-  // bio and plan might not be in your schema yet — safe cast
-  const extended = user as typeof user & { bio?: string | null; plan?: string | null };
+  const extended = user as typeof user & { bio?: string | null };
 
   return {
-    id:    user.id,
-    name:  user.name  ?? "",
+    id: user.id,
+    name: user.name ?? "",
     email: user.email,
     phone: user.phone ?? null,
-    bio:   extended.bio  ?? null,
+    bio: extended.bio ?? null,
     image: user.image ?? null,
     role,
-    plan:  extended.plan ?? null,
+    plan: sub?.plan ?? null,
   };
 }
 
 export async function getSubscriptionInfo(): Promise<SubscriptionInfo> {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { plan: null, status: null, nextPaymentDate: null, subscriptionCode: null };
+  if (!session) {
+    return { plan: null, status: null, nextPaymentDate: null, subscriptionCode: null };
+  }
 
-  const user = await prisma.user.findUnique({
-    where:  { id: session.user.id },
-    select: { id: true },
+  const sub = await prisma.subscription.findFirst({
+    where: { userId: session.user.id },
+    orderBy: { updatedAt: "desc" },
   });
-  if (!user) return { plan: null, status: null, nextPaymentDate: null, subscriptionCode: null };
 
-  // These fields may not exist in your schema yet — safe cast
-  const ext = user as Record<string, unknown>;
-  const subCode = (ext.subscriptionCode as string | null) ?? null;
-  const plan    = (ext.plan            as string | null) ?? null;
-  const status  = (ext.subscriptionStatus as string | null) ?? null;
+  if (!sub) {
+    return { plan: "FREE", status: null, nextPaymentDate: null, subscriptionCode: null };
+  }
 
-  let nextPaymentDate: string | null = null;
+  const subCode = sub.paystackSubscriptionId ?? null;
+  let nextPaymentDate: string | null = sub.currentPeriodEnd
+    ? sub.currentPeriodEnd.toISOString()
+    : null;
+
   if (subCode) {
     try {
       const { fetchSubscription } = await import("@/lib/paystack");
-      const sub = await fetchSubscription(subCode);
-      nextPaymentDate = sub.next_payment_date ?? null;
+      const remote = await fetchSubscription(subCode);
+      if (remote.next_payment_date) {
+        nextPaymentDate = remote.next_payment_date;
+      }
     } catch {
-      // subscription may have been cancelled or code stale
+      // Keep DB currentPeriodEnd if Paystack lookup fails or subscription is inactive
     }
   }
 
-  return { plan, status, nextPaymentDate, subscriptionCode: subCode };
+  return {
+    plan: sub.plan,
+    status: sub.status,
+    nextPaymentDate,
+    subscriptionCode: subCode,
+  };
 }
 
 // ─── Update ───────────────────────────────────────────────────────────────────
 
 export async function updateProfile(data: {
-  name:   string;
+  name: string;
   phone?: string;
-  bio?:   string;
+  bio?: string;
   image?: string;
 }): Promise<ActionResult> {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -104,15 +119,15 @@ export async function updateProfile(data: {
   try {
     await prisma.user.update({
       where: { id: session.user.id },
-      data:  {
-        name:  data.name.trim(),
+      data: {
+        name: data.name.trim(),
         phone: data.phone?.trim() || null,
-        // bio and image are optional schema additions — safe update
-        ...( data.bio   !== undefined ? { bio:   data.bio.trim() || null  } : {} ),
-        ...( data.image !== undefined ? { image: data.image      || null  } : {} ),
+        ...(data.bio !== undefined ? { bio: data.bio.trim() || null } : {}),
+        ...(data.image !== undefined ? { image: data.image || null } : {}),
       } as Record<string, unknown>,
     });
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/subscription");
     revalidatePath("/dashboard/settings");
     return { ok: true };
   } catch (err) {
@@ -123,7 +138,7 @@ export async function updateProfile(data: {
 
 export async function changePassword(data: {
   currentPassword: string;
-  newPassword:     string;
+  newPassword: string;
   confirmPassword: string;
 }): Promise<ActionResult> {
   if (data.newPassword !== data.confirmPassword)
@@ -139,7 +154,7 @@ export async function changePassword(data: {
       headers: await headers(),
       body: {
         currentPassword: data.currentPassword,
-        newPassword:     data.newPassword,
+        newPassword: data.newPassword,
         revokeOtherSessions: false,
       },
     });
@@ -147,7 +162,6 @@ export async function changePassword(data: {
   } catch (err: unknown) {
     console.error("[changePassword]", err);
     const msg = err instanceof Error ? err.message : String(err);
-    // better-auth error messages can be verbose — clean up
     if (msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("incorrect"))
       return { ok: false, error: "Current password is incorrect." };
     return { ok: false, error: "Failed to change password." };
@@ -158,30 +172,31 @@ export async function cancelSubscription(): Promise<ActionResult> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { ok: false, error: "Unauthorized." };
 
-  const user = await prisma.user.findUnique({
-    where:  { id: session.user.id },
-    select: { id: true },
+  const sub = await prisma.subscription.findFirst({
+    where: { userId: session.user.id },
+    orderBy: { updatedAt: "desc" },
   });
-  if (!user) return { ok: false, error: "User not found." };
 
-  const ext = user as Record<string, unknown>;
-  const subCode   = ext.subscriptionCode   as string | null;
-  const emailToken = ext.subscriptionToken as string | null;
+  const subCode = sub?.paystackSubscriptionId ?? null;
+  const emailToken = (sub as { emailToken?: string | null; paystackEmailToken?: string | null } | null)
+    ?.emailToken
+    ?? (sub as { paystackEmailToken?: string | null } | null)?.paystackEmailToken
+    ?? null;
 
-  if (!subCode || !emailToken)
+  if (!sub || !subCode || !emailToken) {
     return { ok: false, error: "No active subscription found." };
+  }
 
   try {
     const { disableSubscription } = await import("@/lib/paystack");
     await disableSubscription(subCode, emailToken);
 
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data:  {
-        subscriptionStatus: "CANCELLED",
-      } as Record<string, unknown>,
+    await prisma.subscription.update({
+      where: { id: sub.id },
+      data: { status: "CANCELLED" },
     });
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/subscription");
     revalidatePath("/dashboard/settings");
     return { ok: true };
   } catch (err) {
@@ -189,4 +204,3 @@ export async function cancelSubscription(): Promise<ActionResult> {
     return { ok: false, error: "Failed to cancel subscription. Please contact support." };
   }
 }
-

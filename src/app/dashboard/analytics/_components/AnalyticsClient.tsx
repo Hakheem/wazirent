@@ -1,99 +1,177 @@
 "use client";
 
 import {
-  AreaChart, Area,
-  BarChart, Bar,
-  PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
 } from "recharts";
 import Link from "next/link";
-import { Building2, Users, Star, MailOpen, TrendingUp, ExternalLink } from "lucide-react";
+import Image from "next/image";
+import {
+  Building2,
+  Users,
+  Star,
+  MailOpen,
+  TrendingUp,
+  ExternalLink,
+  ArrowUpRight,
+} from "lucide-react";
 import type { AnalyticsData } from "@/actions/analytics";
+import { cn } from "@/lib/utils";
 
-// ─── Theme tokens ─────────────────────────────────────────────────────────────
-const GOLD     = "#C9A84C";
-const GOLD_30  = "rgba(201,168,76,0.30)";
-const TEXT_DIM = "#5A5750";
-const BORDER   = "rgba(255,255,255,0.07)";
+// ─── Chart color tokens ───────────────────────────────────────────────────────
+const GOLD = "#C9A84C";
+const GOLD_CURSOR = "rgba(201,168,76,0.35)";
+const AXIS_TEXT = "#7A756B";
+const GRID_LINE = "rgba(122,117,107,0.16)";
 
 const STATUS_COLORS: Record<string, string> = {
-  ACTIVE:            "#4CAF7C",
-  PENDING:           "#C9A84C",
-  SOLD:              "#7C9CF0",
-  RENTED:            "#A47CF0",
-  INACTIVE:          "#3A3A3A",
-  ARCHIVED:          "#3A3A3A",
-  REJECTED:          "#EF4444",
-  NEW:               "#C9A84C",
-  CONTACTED:         "#7C9CF0",
-  VIEWING_SCHEDULED: "#4CAF7C",
-  CLOSED:            "#A47CF0",
-  LOST:              "#5A5750",
+  ACTIVE: "#16A34A",
+  PENDING: "#C9A84C",
+  SOLD: "#3B82F6",
+  RENTED: "#8B5CF6",
+  INACTIVE: "#94A3B8",
+  ARCHIVED: "#64748B",
+  REJECTED: "#DC2626",
+  NEW: "#C9A84C",
+  CONTACTED: "#3B82F6",
+  VIEWING_SCHEDULED: "#16A34A",
+  CLOSED: "#8B5CF6",
+  LOST: "#64748B",
 };
 
-function statusColor(s: string) { return STATUS_COLORS[s] ?? GOLD; }
+function statusColor(s: string) {
+  return STATUS_COLORS[s] ?? GOLD;
+}
+
+function formatStatusLabel(s: string) {
+  return s
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 // ─── Custom tooltip ───────────────────────────────────────────────────────────
-function ChartTooltip({ active, payload, label }: {
-  active?:  boolean;
+function ChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
   payload?: { value: number; name?: string; color?: string }[];
-  label?:   string;
+  label?: string;
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-[#1A1A1A] border border-white/[0.08] rounded-[6px] px-3 py-2 shadow-xl">
-      {label && <p className="font-sans text-[10px] text-[#5A5750] mb-1">{label}</p>}
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 shadow-lg">
+      {label && (
+        <p className="mb-1 font-sans text-[11px] font-medium text-ink-muted">{label}</p>
+      )}
       {payload.map((p, i) => (
-        <p key={i} className="font-sans text-[12px] font-medium" style={{ color: p.color ?? GOLD }}>
-          {p.name ? `${p.name}: ` : ""}{p.value}
+        <p key={i} className="font-sans text-xs font-semibold text-ink">
+          {p.name ? `${p.name}: ` : ""}
+          <span style={{ color: p.color ?? GOLD }}>{p.value.toLocaleString()}</span>
         </p>
       ))}
     </div>
   );
 }
 
-// ─── Stat card ────────────────────────────────────────────────────────────────
+// ─── KPI Stat Card ────────────────────────────────────────────────────────────
 function StatCard({
-  label, value, icon: Icon, accent = false, sub,
+  label,
+  value,
+  icon: Icon,
+  accent = false,
+  sub,
 }: {
-  label:   string;
-  value:   number | string;
-  icon:    React.ElementType;
+  label: string;
+  value: number | string;
+  icon: React.ElementType;
   accent?: boolean;
-  sub?:    string;
+  sub?: string;
 }) {
   return (
-    <div className={`rounded-[10px] border p-5 flex flex-col gap-3 ${
-      accent
-        ? "bg-[rgba(201,168,76,0.04)] border-[rgba(201,168,76,0.2)]"
-        : "bg-[#141414] border-white/[0.07]"
-    }`}>
-      <div className="flex items-center justify-between">
-        <span className="font-sans text-[11px] uppercase tracking-[0.08em] text-[#5A5750]">
+    <div
+      className={cn(
+        "flex flex-col justify-between gap-4 rounded-xl border p-5 shadow-card transition-colors",
+        accent
+          ? "border-gold-line bg-gold-soft/45"
+          : "border-line bg-surface hover:border-gold-line/70",
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
           {label}
         </span>
-        <div className={`w-8 h-8 rounded-[6px] flex items-center justify-center ${
-          accent ? "bg-[rgba(201,168,76,0.12)]" : "bg-white/[0.04]"
-        }`}>
-          <Icon size={15} className={accent ? "text-[#C9A84C]" : "text-[#5A5750]"} />
+        <div
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+            accent
+              ? "border-gold-line bg-gold-soft text-gold-ink"
+              : "border-line bg-paper text-ink-muted",
+          )}
+        >
+          <Icon size={16} />
         </div>
       </div>
+
       <div>
-        <p className={`font-serif text-[32px] font-light ${accent ? "text-[#C9A84C]" : "text-[#F0EDE6]"}`}>
+        <p
+          className={cn(
+            "font-serif text-[34px] font-normal leading-none tracking-tight",
+            accent ? "text-gold-ink" : "text-ink",
+          )}
+        >
           {typeof value === "number" ? value.toLocaleString() : value}
         </p>
-        {sub && <p className="font-sans text-[11px] text-[#3A3A3A] mt-0.5">{sub}</p>}
+        {sub && <p className="mt-2 font-sans text-xs text-ink-muted">{sub}</p>}
       </div>
     </div>
   );
 }
 
-// ─── Section wrapper ──────────────────────────────────────────────────────────
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+// ─── Section Card ─────────────────────────────────────────────────────────────
+function Section({
+  title,
+  subtitle,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="bg-[#141414] border border-white/[0.07] rounded-[10px] p-5">
-      <p className="font-sans text-[11px] uppercase tracking-[0.08em] text-[#5A5750] mb-5">{title}</p>
+    <div
+      className={cn(
+        "flex flex-col rounded-xl border border-line bg-surface p-5 shadow-card sm:p-6",
+        className,
+      )}
+    >
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-1 font-sans text-xs text-ink-muted">{subtitle}</p>
+          )}
+        </div>
+        {action}
+      </div>
       {children}
     </div>
   );
@@ -101,159 +179,220 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function AnalyticsClient({
-  data, isAdmin,
+  data,
+  isAdmin,
 }: {
-  data:    AnalyticsData;
+  data: AnalyticsData;
   isAdmin: boolean;
 }) {
   const {
-    totalListings, activeListings, featuredListings,
-    totalLeads, unreadLeads,
-    listingsByStatus, leadsByStatus,
-    leadsOverTime, topListings,
+    totalListings,
+    activeListings,
+    featuredListings,
+    totalLeads,
+    unreadLeads,
+    listingsByStatus,
+    leadsByStatus,
+    leadsOverTime,
+    topListings,
   } = data;
 
-  // Sparse date labels — only show every 5th tick
   const areaData = leadsOverTime.map((d, i) => ({
     ...d,
-    label: i % 5 === 0
-      ? new Date(d.date).toLocaleDateString("en-KE", { day: "numeric", month: "short" })
-      : "",
+    label:
+      i % 5 === 0 || i === leadsOverTime.length - 1
+        ? new Date(d.date).toLocaleDateString("en-KE", {
+            day: "numeric",
+            month: "short",
+          })
+        : "",
+    fullDate: new Date(d.date).toLocaleDateString("en-KE", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
   }));
 
+  const leadsIn30d = leadsOverTime.reduce((sum, d) => sum + d.count, 0);
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-
+    <div className="w-full pb-20">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="font-serif text-[28px] font-light text-[#F0EDE6]">
-          {isAdmin ? "Platform Analytics" : "My Analytics"}
-        </h1>
-        <p className="font-sans text-[13px] text-[#5A5750] mt-1">
-          Overview of your listings and enquiry activity
-        </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-[32px] font-normal leading-tight text-ink">
+            {isAdmin ? "Platform Analytics" : "Analytics"}
+          </h1>
+          <p className="mt-1 font-sans text-[13px] text-ink-muted">
+            Overview of listing performance and enquiry activity
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/leads"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-4 font-sans text-xs font-medium text-ink no-underline transition-colors hover:border-gold-ink"
+          >
+            View enquiries <ArrowUpRight size={14} className="text-ink-muted" />
+          </Link>
+        </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
-        <StatCard label="Total listings"  value={totalListings}   icon={Building2} />
-        <StatCard label="Active"          value={activeListings}  icon={TrendingUp} />
-        <StatCard label="Featured"        value={featuredListings} icon={Star} accent />
-        <StatCard label="Total enquiries" value={totalLeads}      icon={Users} />
-        <StatCard label="Unread"          value={unreadLeads}     icon={MailOpen}
+      {/* KPI Strip */}
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          label="Total listings"
+          value={totalListings}
+          icon={Building2}
+          sub={`${activeListings.toLocaleString()} currently active`}
+        />
+        <StatCard
+          label="Active"
+          value={activeListings}
+          icon={TrendingUp}
+          sub={
+            totalListings > 0
+              ? `${Math.round((activeListings / totalListings) * 100)}% of total`
+              : "No listings yet"
+          }
+        />
+        <StatCard
+          label="Featured"
+          value={featuredListings}
+          icon={Star}
+          accent
+          sub="Highlighted listings"
+        />
+        <StatCard
+          label="Total enquiries"
+          value={totalLeads}
+          icon={Users}
+          sub={`${leadsIn30d.toLocaleString()} in last 30 days`}
+        />
+        <StatCard
+          label="Unread"
+          value={unreadLeads}
+          icon={MailOpen}
           accent={unreadLeads > 0}
-          sub={unreadLeads > 0 ? "Need attention" : "All caught up"} />
+          sub={unreadLeads > 0 ? "Needs attention" : "All caught up"}
+        />
       </div>
 
-      {/* Leads over time */}
-      <div className="mb-6">
-        <Section title="Enquiries — last 30 days">
-          <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={areaData} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-              <defs>
-                <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%"  stopColor={GOLD} stopOpacity={0.18} />
-                  <stop offset="95%" stopColor={GOLD} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fill: TEXT_DIM, fontSize: 10, fontFamily: "sans-serif" }}
-                axisLine={false} tickLine={false}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fill: TEXT_DIM, fontSize: 10, fontFamily: "sans-serif" }}
-                axisLine={false} tickLine={false}
-              />
-              <Tooltip content={<ChartTooltip />} cursor={{ stroke: GOLD_30, strokeWidth: 1 }} />
-              <Area
-                type="monotone"
-                dataKey="count"
-                name="Enquiries"
-                stroke={GOLD}
-                strokeWidth={1.5}
-                fill="url(#goldGrad)"
-                dot={false}
-                activeDot={{ r: 4, fill: GOLD, stroke: "#0F0F0F", strokeWidth: 2 }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </Section>
-      </div>
-
-      {/* Two-column charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-
-        {/* Enquiries by status — bar */}
-        <Section title="Enquiries by status">
-          {leadsByStatus.length === 0 ? (
-            <p className="font-sans text-[12px] text-[#3A3A3A] py-8 text-center">No data yet</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart
-                data={leadsByStatus}
-                margin={{ top: 4, right: 8, bottom: 0, left: -24 }}
-                barCategoryGap="35%">
-                <CartesianGrid strokeDasharray="3 3" stroke={BORDER} vertical={false} />
+      {/* Row 1: Area Chart (8 cols) + Donut Chart (4 cols) */}
+      <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <Section
+          title="Enquiries — last 30 days"
+          subtitle={`${leadsIn30d.toLocaleString()} enquiries received in this period`}
+          className="xl:col-span-8"
+        >
+          <div className="h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={areaData}
+                margin={{ top: 8, right: 12, bottom: 0, left: -18 }}
+              >
+                <defs>
+                  <linearGradient id="goldAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={GOLD} stopOpacity={0.28} />
+                    <stop offset="95%" stopColor={GOLD} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={GRID_LINE}
+                  vertical={false}
+                />
                 <XAxis
-                  dataKey="status"
-                  tick={{ fill: TEXT_DIM, fontSize: 9, fontFamily: "sans-serif" }}
-                  axisLine={false} tickLine={false}
-                  // ← explicit string type fixes the implicit `any` TS error
-                  tickFormatter={(s: string) => s.replace(/_/g, " ")}
+                  dataKey="label"
+                  tick={{ fill: AXIS_TEXT, fontSize: 11, fontFamily: "sans-serif" }}
+                  axisLine={false}
+                  tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: TEXT_DIM, fontSize: 10, fontFamily: "sans-serif" }}
-                  axisLine={false} tickLine={false}
+                  tick={{ fill: AXIS_TEXT, fontSize: 11, fontFamily: "sans-serif" }}
+                  axisLine={false}
+                  tickLine={false}
                 />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
-                <Bar dataKey="count" name="Leads" radius={[3, 3, 0, 0]}>
-                  {leadsByStatus.map(entry => (
-                    <Cell key={entry.status} fill={statusColor(entry.status)} />
-                  ))}
-                </Bar>
-              </BarChart>
+                <Tooltip
+                  content={<ChartTooltip />}
+                  labelFormatter={(_, payload) =>
+                    (payload?.[0]?.payload as { fullDate?: string } | undefined)
+                      ?.fullDate ?? ""
+                  }
+                  cursor={{ stroke: GOLD_CURSOR, strokeWidth: 1 }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="count"
+                  name="Enquiries"
+                  stroke={GOLD}
+                  strokeWidth={2}
+                  fill="url(#goldAreaGrad)"
+                  dot={false}
+                  activeDot={{ r: 5, fill: GOLD, stroke: "#FFFFFF", strokeWidth: 2 }}
+                />
+              </AreaChart>
             </ResponsiveContainer>
-          )}
+          </div>
         </Section>
 
-        {/* Listings by status — pie */}
-        <Section title="Listings by status">
+        <Section
+          title="Listings by status"
+          subtitle={`${totalListings.toLocaleString()} total properties`}
+          className="xl:col-span-4"
+        >
           {listingsByStatus.length === 0 ? (
-            <p className="font-sans text-[12px] text-[#3A3A3A] py-8 text-center">No data yet</p>
+            <div className="flex h-[260px] items-center justify-center">
+              <p className="font-sans text-xs text-ink-muted">No listing data yet</p>
+            </div>
           ) : (
-            <div className="flex items-center gap-4">
-              <ResponsiveContainer width="55%" height={200}>
-                <PieChart>
-                  <Pie
-                    data={listingsByStatus}
-                    dataKey="count"
-                    nameKey="status"
-                    cx="50%" cy="50%"
-                    innerRadius={52} outerRadius={80}
-                    paddingAngle={3}
-                    strokeWidth={0}>
-                    {listingsByStatus.map(entry => (
-                      <Cell key={entry.status} fill={statusColor(entry.status)} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<ChartTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
+            <div className="flex flex-1 flex-col items-center justify-between gap-4 sm:flex-row xl:flex-col">
+              <div className="h-[190px] w-full max-w-[220px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={listingsByStatus}
+                      dataKey="count"
+                      nameKey="status"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={56}
+                      outerRadius={84}
+                      paddingAngle={3}
+                      strokeWidth={0}
+                    >
+                      {listingsByStatus.map((entry) => (
+                        <Cell key={entry.status} fill={statusColor(entry.status)} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      content={<ChartTooltip />}
+                      formatter={(val, name) => [
+                        val ?? 0,
+                        formatStatusLabel(String(name ?? "")),
+                      ]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
 
-              {/* Legend */}
-              <div className="flex flex-col gap-2">
+              <div className="grid w-full grid-cols-2 gap-x-4 gap-y-2">
                 {listingsByStatus.map(({ status, count }) => (
-                  <div key={status} className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ background: statusColor(status) }} />
-                    <span className="font-sans text-[11px] text-[#8A8680]">
-                      {status.replace(/_/g, " ")}
-                    </span>
-                    <span className="font-sans text-[11px] font-medium text-[#F0EDE6] ml-auto pl-3">
+                  <div
+                    key={status}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-sm"
+                        style={{ background: statusColor(status) }}
+                      />
+                      <span className="truncate font-sans text-[11px] text-ink-muted">
+                        {formatStatusLabel(status)}
+                      </span>
+                    </div>
+                    <span className="font-sans text-[11px] font-semibold text-ink">
                       {count}
                     </span>
                   </div>
@@ -264,45 +403,127 @@ export default function AnalyticsClient({
         </Section>
       </div>
 
-      {/* Top listings table */}
-      <Section title="Top listings by enquiries">
-        {topListings.length === 0 ? (
-          <p className="font-sans text-[12px] text-[#3A3A3A] py-8 text-center">No listings yet</p>
-        ) : (
-          <div className="flex flex-col divide-y divide-white/[0.05]">
-            {topListings.map((l, i) => (
-              <div key={l.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-                <span className="font-serif text-[18px] font-light text-[#2A2A2A] w-5 shrink-0 text-center">
-                  {i + 1}
-                </span>
-                <div className="w-12 h-10 rounded-[5px] overflow-hidden bg-[#1A1A1A] shrink-0">
-                  {l.images[0]
-                    ? <img src={l.images[0]} alt="" className="w-full h-full object-cover" />
-                    : <div className="w-full h-full flex items-center justify-center">
-                        <Building2 size={12} className="text-[#3A3A3A]" />
+      {/* Row 2: Enquiries by Status (5 cols) + Top Listings (7 cols) */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <Section
+          title="Enquiries by status"
+          subtitle="Pipeline breakdown"
+          className="xl:col-span-5"
+        >
+          {leadsByStatus.length === 0 ? (
+            <div className="flex h-[240px] items-center justify-center">
+              <p className="font-sans text-xs text-ink-muted">No enquiry data yet</p>
+            </div>
+          ) : (
+            <div className="h-[240px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={leadsByStatus}
+                  margin={{ top: 8, right: 8, bottom: 0, left: -20 }}
+                  barCategoryGap="30%"
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke={GRID_LINE}
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="status"
+                    tick={{ fill: AXIS_TEXT, fontSize: 10, fontFamily: "sans-serif" }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(s: string) => formatStatusLabel(s)}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: AXIS_TEXT, fontSize: 11, fontFamily: "sans-serif" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    content={<ChartTooltip />}
+                    cursor={{ fill: "rgba(122,117,107,0.08)" }}
+                  />
+                  <Bar dataKey="count" name="Enquiries" radius={[4, 4, 0, 0]}>
+                    {leadsByStatus.map((entry) => (
+                      <Cell key={entry.status} fill={statusColor(entry.status)} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Section>
+
+        <Section
+          title="Top listings by enquiries"
+          subtitle="Most popular properties"
+          className="xl:col-span-7"
+        >
+          {topListings.length === 0 ? (
+            <div className="flex h-[240px] items-center justify-center">
+              <p className="font-sans text-xs text-ink-muted">No listings yet</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-line">
+              {topListings.map((l, i) => (
+                <div
+                  key={l.id}
+                  className="flex items-center gap-3.5 py-3 first:pt-0 last:pb-0 sm:gap-4"
+                >
+                  <span className="w-5 shrink-0 text-center font-serif text-lg font-medium text-ink-muted/70">
+                    {i + 1}
+                  </span>
+
+                  <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-paper">
+                    {l.images[0] ? (
+                      <Image
+                        src={l.images[0]}
+                        alt={l.title}
+                        fill
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <Building2 size={14} className="text-ink-muted/60" />
                       </div>
-                  }
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-sans text-[13px] text-[#F0EDE6] truncate">{l.title}</p>
-                  <p className="font-sans text-[11px] text-[#5A5750]">{l.city}</p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-right">
-                    <p className="font-serif text-[18px] font-light text-[#C9A84C]">{l.leadCount}</p>
-                    <p className="font-sans text-[9px] uppercase tracking-wide text-[#3A3A3A]">enquiries</p>
+                    )}
                   </div>
-                  <Link href={`/properties/${l.slug}`} target="_blank"
-                    className="w-7 h-7 rounded-[5px] bg-white/[0.04] border border-white/[0.07]
-                               flex items-center justify-center hover:bg-white/[0.08] transition-colors">
-                    <ExternalLink size={11} className="text-[#5A5750]" />
-                  </Link>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-sans text-[13px] font-medium text-ink">
+                      {l.title}
+                    </p>
+                    <p className="truncate font-sans text-[11px] text-ink-muted">
+                      {l.city}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="text-right">
+                      <p className="font-serif text-lg font-medium leading-none text-gold-ink">
+                        {l.leadCount.toLocaleString()}
+                      </p>
+                      <p className="mt-1 font-sans text-[10px] uppercase tracking-wide text-ink-muted">
+                        enquiries
+                      </p>
+                    </div>
+                    <Link
+                      href={`/properties/${l.slug}`}
+                      target="_blank"
+                      aria-label={`View ${l.title}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink-muted transition-colors hover:border-gold-ink hover:text-ink"
+                    >
+                      <ExternalLink size={13} />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
+              ))}
+            </div>
+          )}
+        </Section>
+      </div>
     </div>
   );
 }

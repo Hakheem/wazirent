@@ -5,9 +5,8 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL!;
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-// Actual plan prices in KES — stored on the payment record for billing history
 const PLAN_PRICES: Record<string, number> = {
   STARTER: 3600,
   PRO: 4860,
@@ -17,7 +16,13 @@ async function getSession() {
   return auth.api.getSession({ headers: await headers() });
 }
 
-// ─── Start subscription checkout ─────────────────────────────────────────────
+function revalidateBillingPaths() {
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/subscription");
+  revalidatePath("/dashboard/payments");
+  revalidatePath("/dashboard/settings");
+}
+
 export async function initializeSubscription({
   plan,
   email,
@@ -38,7 +43,11 @@ export async function initializeSubscription({
     const data = await initializeSubscriptionTransaction({
       email,
       plan: normalised as "STARTER" | "PRO",
-      metadata: { user_id: userId, plan: normalised },
+      metadata: {
+        payment_type: "subscription",
+        user_id: userId,
+        plan: normalised,
+      },
       callbackUrl: `${APP_URL}/dashboard/subscription/callback`,
     });
 
@@ -48,7 +57,6 @@ export async function initializeSubscription({
         reference: data.reference,
         type: "subscription",
         plan: normalised,
-        // Store the actual plan price so billing history shows the correct amount
         amount: PLAN_PRICES[normalised] ?? 0,
         status: "pending",
       },
@@ -61,7 +69,6 @@ export async function initializeSubscription({
   }
 }
 
-// ─── Cancel subscription ──────────────────────────────────────────────────────
 export async function cancelSubscription(
   subscriptionCode: string,
 ): Promise<{ success: boolean; error?: string }> {
@@ -80,6 +87,14 @@ export async function cancelSubscription(
     const { fetchSubscription, disableSubscription } =
       await import("@/lib/paystack");
     const pSub = await fetchSubscription(subscriptionCode);
+
+    if (!pSub?.email_token) {
+      return {
+        success: false,
+        error: "Missing subscription token from Paystack.",
+      };
+    }
+
     await disableSubscription(subscriptionCode, pSub.email_token);
 
     await prisma.subscription.update({
@@ -87,7 +102,7 @@ export async function cancelSubscription(
       data: { status: "CANCELLED" },
     });
 
-    revalidatePath("/dashboard/subscription");
+    revalidateBillingPaths();
     return { success: true };
   } catch (err) {
     console.error("[cancelSubscription]", err);
@@ -95,7 +110,6 @@ export async function cancelSubscription(
   }
 }
 
-// ─── Feature a listing (one-time payment) ────────────────────────────────────
 export async function initializeFeaturedPayment(
   listingId: string,
 ): Promise<{ authorizationUrl?: string; error?: string }> {
@@ -151,7 +165,6 @@ export async function initializeFeaturedPayment(
   }
 }
 
-// ─── Check subscription status ────────────────────────────────────────────────
 export async function getUserSubscriptionStatus(userId: string) {
   const sub = await prisma.subscription.findUnique({
     where: { userId },
@@ -169,3 +182,4 @@ export async function getUserSubscriptionStatus(userId: string) {
 
   return { hasSubscription: true, plan: sub.plan, isActive };
 }
+

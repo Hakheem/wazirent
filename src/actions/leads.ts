@@ -318,11 +318,7 @@ export async function updateLeadMessage(id: string, message: string): Promise<Ac
   }
 }
 
-/**
- * Mark a lead as read.
- * Uses `as any` casts until `npx prisma db push` regenerates the client
- * with the new `readAt DateTime?` field.
- */
+
 export async function markLeadRead(id: string): Promise<ActionResult> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { ok: false, error: "Unauthorized." };

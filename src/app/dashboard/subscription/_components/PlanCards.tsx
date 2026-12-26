@@ -11,48 +11,60 @@ import { toast } from "sonner";
 const PLANS = [
   {
     id: "starter",
+    planKey: "STARTER",
     name: "Starter",
     description: "For individual landlords managing a few properties.",
     price: 3600,
     icon: Building2,
     badge: null,
-    features: [
-      "Up to 5 active listings",
-      "Basic analytics dashboard",
-      "Tenant enquiry inbox",
-      "Photo uploads (10 per listing)",
-      "Email support within 24h",
+     features: [
+      "Up to 15 active listings",
+      "Basic property analytics",
+      "Tenant enquiry management",
+      "Standard listing visibility",
+      "Email support (24h response)",
+      "Photo uploads",
+      "Basic insights dashboard",
     ],
   },
   {
     id: "pro",
+    planKey: "PRO",
     name: "Pro",
     description: "For agents and serious property managers.",
     price: 4860,
-    icon: Zap,
+    icon: Zap, 
     badge: "Most Popular",
-    features: [
-      "Unlimited active listings",
+   features: [
+      "Up to 40 active listings",
       "Advanced analytics & insights",
-      "Priority enquiry inbox",
-      "Photo uploads (30 per listing)",
+      "Priority listing placement",
       "Priority 24/7 chat support",
-      "Verified agent badge",
-      "Featured listing discounts (20%)",
+      "HD Photo uploads",
+      "Featured listing add-on access",
+      "Verified landlord badge",
+      "CSV export of enquiries",
     ],
   },
 ];
 
 interface Props {
   defaultPlan?: string;
+  currentPlan?: string | null;
   email: string;
   userId: string;
 }
 
-export function PlanCards({ defaultPlan, email, userId }: Props) {
-  const [selected, setSelected] = useState(defaultPlan ?? "pro");
+export function PlanCards({ defaultPlan, currentPlan, email, userId }: Props) {
+  const normalizedCurrent = currentPlan?.toUpperCase();
+  const initialPlan =
+    defaultPlan?.toLowerCase() ??
+    (normalizedCurrent === "STARTER" || normalizedCurrent === "PRO"
+      ? normalizedCurrent.toLowerCase()
+      : "pro");
+
+  const [selected, setSelected] = useState(initialPlan);
   const [loading, setLoading] = useState(false);
-  const [hoveredPlan, setHoveredPlan] = useState<string | null>(null);
 
   const handleSubscribe = async () => {
     setLoading(true);
@@ -71,88 +83,102 @@ export function PlanCards({ defaultPlan, email, userId }: Props) {
   };
 
   const selectedPlan = PLANS.find((p) => p.id === selected);
+  const isCurrentSelected = selectedPlan?.planKey === normalizedCurrent;
 
   return (
     <div className="space-y-6">
-      <div className="text-center sm:text-left">
-        <h2 className="text-xl font-serif" style={{ color: "#F0EDE6" }}>Choose your plan</h2>
-        <p className="text-sm mt-1" style={{ color: "#8A8680" }}>
-          Select a plan and complete secure payment via Paystack
-        </p>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-serif text-2xl font-normal text-ink">
+            {normalizedCurrent && normalizedCurrent !== "FREE"
+              ? "Change or renew plan"
+              : "Choose your plan"}
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Select a plan and complete secure payment via Paystack.
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {PLANS.map((plan) => {
           const Icon = plan.icon;
           const isSelected = selected === plan.id;
-          const isHovered = hoveredPlan === plan.id;
+          const isCurrent = normalizedCurrent === plan.planKey;
 
           return (
             <button
               key={plan.id}
+              type="button"
               onClick={() => setSelected(plan.id)}
-              onMouseEnter={() => setHoveredPlan(plan.id)}
-              onMouseLeave={() => setHoveredPlan(null)}
               className={cn(
-                "text-left rounded-xl border-2 p-6 transition-all duration-300 focus:outline-none w-full h-full flex flex-col bg-[#141414]",
+                "flex h-full w-full cursor-pointer flex-col rounded-2xl border p-6 text-left transition-all focus:outline-none",
                 isSelected
-                  ? "border-[#C9A84C] bg-[#C9A84C]/5"
-                  : "border-white/5 hover:border-[#C9A84C]/30 hover:bg-white/[0.02]"
+                  ? "border-gold-ink bg-gold-soft/50 shadow-card"
+                  : "border-line bg-surface hover:border-gold-line",
               )}
             >
-              <div className="flex items-start justify-between mb-4">
-                <div className={cn(
-                  "w-12 h-12 rounded-lg flex items-center justify-center transition-all duration-300",
-                  isSelected || isHovered
-                    ? "bg-[#C9A84C] text-[#0F0F0F]"
-                    : "bg-white/5 text-[#8A8680]"
-                )}>
-                  <Icon className="w-5 h-5" />
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div
+                  className={cn(
+                    "flex h-11 w-11 items-center justify-center rounded-xl border transition-colors",
+                    isSelected
+                      ? "border-gold-ink bg-gold text-ink"
+                      : "border-line bg-paper text-ink-muted",
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
                 </div>
-                <div className="flex items-center gap-2">
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {isCurrent && (
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-600/25 bg-emerald-600/10 text-[10px] text-emerald-700"
+                    >
+                      Current Plan
+                    </Badge>
+                  )}
                   {plan.badge && (
-                    <Badge className="bg-[#C9A84C] text-[#0F0F0F] text-[10px] px-2 py-0.5 border-0">
+                    <Badge className="border-0 bg-gold text-[10px] font-semibold text-ink">
                       {plan.badge}
                     </Badge>
                   )}
-                  <div className={cn(
-                    "w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
-                    isSelected
-                      ? "border-[#C9A84C]"
-                      : "border-white/20"
-                  )}>
-                    {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-[#C9A84C]" />}
-                  </div>
+                  <span
+                    className={cn(
+                      "flex h-5 w-5 items-center justify-center rounded-full border-2",
+                      isSelected ? "border-gold-ink" : "border-line",
+                    )}
+                  >
+                    {isSelected && <span className="h-2.5 w-2.5 rounded-full bg-gold-ink" />}
+                  </span>
                 </div>
               </div>
 
               <div className="mb-2">
-                <span className="font-serif text-xl" style={{ color: "#F0EDE6" }}>{plan.name}</span>
-                <span className="text-xs block sm:inline sm:ml-2" style={{ color: "#8A8680" }}>
+                <span className="font-serif text-xl text-ink">{plan.name}</span>
+                <span className="mt-0.5 block text-xs text-ink-muted sm:ml-2 sm:inline">
                   {plan.description}
                 </span>
               </div>
 
               <div className="mb-4">
-                <span className="text-3xl font-serif" style={{ color: "#F0EDE6" }}>
-                  KES {plan.price.toLocaleString()}
+                <span className="font-serif text-3xl text-ink">
+                  KES {plan.price.toLocaleString("en-KE")}
                 </span>
-                <span className="text-sm ml-2" style={{ color: "#8A8680" }}>/month</span>
+                <span className="ml-2 text-sm text-ink-muted">/month</span>
               </div>
 
-              <ul className="space-y-2.5 flex-1">
+              <ul className="flex-1 space-y-2.5">
                 {plan.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-sm">
-                    <Check className={cn(
-                      "w-4 h-4 shrink-0 mt-0.5 transition-colors",
-                      isSelected || isHovered ? "text-[#C9A84C]" : "text-[#5A5750]"
-                    )} />
-                    <span className={cn(
-                      "transition-colors",
-                      isSelected || isHovered ? "text-[#F0EDE6]" : "text-[#8A8680]"
-                    )}>
-                      {f}
-                    </span>
+                    <Check
+                      className={cn(
+                        "mt-0.5 h-4 w-4 shrink-0",
+                        isSelected ? "text-gold-ink" : "text-ink-muted",
+                      )}
+                    />
+                    <span className={isSelected ? "text-ink" : "text-ink-muted"}>{f}</span>
                   </li>
                 ))}
               </ul>
@@ -161,24 +187,26 @@ export function PlanCards({ defaultPlan, email, userId }: Props) {
         })}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
+      <div className="flex flex-col items-start gap-3 pt-2 sm:flex-row sm:items-center">
         <Button
+          type="button"
           onClick={handleSubscribe}
           disabled={loading}
           size="lg"
-          className="w-full sm:w-auto bg-[#C9A84C] hover:bg-[#E2C47A] text-[#0F0F0F] font-semibold px-8"
+          className="w-full bg-gold px-8 font-semibold text-ink hover:bg-gold-light sm:w-auto"
         >
           {loading ? (
             <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Redirecting to Paystack...
             </>
+          ) : isCurrentSelected ? (
+            `Renew ${selectedPlan?.name ?? "Plan"}`
           ) : (
-            `Subscribe to ${selectedPlan?.name ?? "Plan"}`
+            `Pay for ${selectedPlan?.name ?? "Plan"}`
           )}
         </Button>
-        <br />
-        <p className="text-[10px]" style={{ color: "#5A5750" }}>
+        <p className="text-xs text-ink-muted">
           Secure payment processed by Paystack. No hidden fees.
         </p>
       </div>

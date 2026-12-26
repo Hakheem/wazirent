@@ -1,11 +1,5 @@
 "use server";
 
-// ── IMPORTANT ──────────────────────────────────────────────────────────────────
-// "use server" files may ONLY export async functions (server actions).
-// Re-exporting constants here causes Next.js to crash the entire module.
-// Import FEATURED_PRICE_KES / FEATURED_DURATION_DAYS from @/lib/featured-config.
-// ──────────────────────────────────────────────────────────────────────────────
-
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { headers } from "next/headers";
@@ -15,17 +9,16 @@ import {
   FEATURED_AMOUNT_KOBO,
 } from "@/lib/featured-config";
 
-// Inline Paystack fetch — do NOT import from @/lib/paystack.
-// paystack.ts has `import crypto from "crypto"` at module top level,
-// which crashes Next.js bundler analysis on any file that imports it.
-async function paystackInitialize(body: {
+type PaystackInitializePayload = {
   email: string;
   amount: number;
   plan?: string;
   callback_url: string;
   metadata: Record<string, unknown>;
   channels: string[];
-}): Promise<{
+};
+
+async function paystackInitialize(body: PaystackInitializePayload): Promise<{
   authorization_url: string;
   access_code: string;
   reference: string;
@@ -52,8 +45,6 @@ async function paystackInitialize(body: {
   };
   return json.data;
 }
-
-// ─── initializeFeaturedPayment ────────────────────────────────────────────────
 
 export async function initializeFeaturedPayment(
   listingId: string,
@@ -85,7 +76,7 @@ export async function initializeFeaturedPayment(
 
   try {
     const planCode = process.env.PAYSTACK_FEATURED_PLAN_CODE;
-    const paystackBody: Record<string, any> = {
+    const paystackBody: PaystackInitializePayload = {
       email: session.user.email!,
       callback_url: `${appUrl}/api/paystack/callback`,
       metadata: {
@@ -94,28 +85,21 @@ export async function initializeFeaturedPayment(
         user_id: session.user.id,
       },
       channels: ["card"],
+      ...(planCode
+        ? { plan: planCode, amount: 0 }
+        : { amount: FEATURED_AMOUNT_KOBO }),
     };
 
-    if (planCode) {
-      paystackBody.plan = planCode;
-      paystackBody.amount = 0;
-    } else {
-      paystackBody.amount = FEATURED_AMOUNT_KOBO;
-    }
-
-    const data = await paystackInitialize(paystackBody as any);
+    const data = await paystackInitialize(paystackBody);
 
     return { ok: true, url: data.authorization_url };
-  } catch (err) {
-    console.error("[initializeFeaturedPayment]", err);
+  } catch {
     return {
       ok: false,
       error: "Failed to initialize payment. Please try again.",
     };
   }
 }
-
-// ─── applyFeaturedListing ─────────────────────────────────────────────────────
 
 export async function applyFeaturedListing(
   listingId: string,
@@ -132,8 +116,8 @@ export async function applyFeaturedListing(
     revalidatePath("/dashboard/listings");
     revalidatePath("/properties");
     return { ok: true };
-  } catch (err) {
-    console.error("[applyFeaturedListing]", err);
+  } catch {
     return { ok: false, error: "Failed to apply featured status." };
   }
 }
+

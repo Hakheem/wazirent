@@ -222,7 +222,7 @@ export default function Navbar() {
               )}
 
               {!isPending && user && (
-                <DropdownMenu>
+                <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
                     <button type="button" className="hidden cursor-pointer items-center gap-2.5 rounded-lg border border-line py-1.5 pl-1.5 pr-4 transition-colors hover:bg-sunken lg:flex">
                       <Avatar className="h-7 w-7">
@@ -249,10 +249,7 @@ export default function Navbar() {
                     ))}
                     <DropdownMenuSeparator className="bg-line" />
                     <DropdownMenuItem
-                      onSelect={(e) => {
-                        e.preventDefault();
-                        setLogoutOpen(true);
-                      }}
+                      onSelect={() => setLogoutOpen(true)}
                       className="flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 font-sans text-[13px] text-danger focus:bg-danger-soft focus:text-danger"
                     >
                       <LogOut size={14} />

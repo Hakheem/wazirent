@@ -29,8 +29,33 @@ type AuthErrorContext = {
   };
 };
 
+type FieldErrors = {
+  name?: string;
+  email?: string;
+  password?: string;
+};
+
 const INPUT_CLASS =
   "h-11 w-full rounded-lg border border-field bg-white/95 pl-10 pr-4 font-sans text-sm text-ink shadow-sm placeholder:text-ink-muted transition-colors duration-200 focus:border-gold-ink focus:bg-white focus:outline-none";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateSignUp(formData: { name: string; email: string; password: string }): FieldErrors {
+  const errors: FieldErrors = {};
+  const trimmedName = formData.name.trim();
+  const trimmedEmail = formData.email.trim();
+
+  if (!trimmedName) errors.name = "Full name is required.";
+  else if (trimmedName.length < 2) errors.name = "Enter at least 2 characters.";
+
+  if (!trimmedEmail) errors.email = "Email address is required.";
+  else if (!EMAIL_RE.test(trimmedEmail)) errors.email = "Enter a valid email address.";
+
+  if (!formData.password) errors.password = "Password is required.";
+  else if (formData.password.length < 8) errors.password = "Password must be at least 8 characters.";
+
+  return errors;
+}
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -40,17 +65,23 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "apple" | null>(null);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    const errors = validateSignUp(formData);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setLoading(true);
 
     await signUp.email(
       {
-        name: formData.name,
-        email: formData.email,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
         password: formData.password,
         role: role === "agent" ? "AGENT" : "USER",
       },
@@ -176,7 +207,7 @@ export default function SignUpPage() {
       </motion.div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <motion.div variants={itemVariants} className="flex flex-col gap-1.5">
           <Label
             htmlFor="name"
@@ -194,13 +225,19 @@ export default function SignUpPage() {
               id="name"
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, name: e.target.value });
+                if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }));
+              }}
               placeholder="Jane Mwangi"
-              required
               autoComplete="name"
-              className={INPUT_CLASS}
+              aria-invalid={!!fieldErrors.name}
+              className={`${INPUT_CLASS} ${fieldErrors.name ? "border-danger focus:border-danger" : ""}`}
             />
           </div>
+          {fieldErrors.name && (
+            <p className="font-sans text-[12px] text-danger">{fieldErrors.name}</p>
+          )}
         </motion.div>
 
         <motion.div variants={itemVariants} className="flex flex-col gap-1.5">
@@ -220,13 +257,19 @@ export default function SignUpPage() {
               id="email"
               type="email"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, email: e.target.value });
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+              }}
               placeholder="you@example.com"
-              required
               autoComplete="email"
-              className={INPUT_CLASS}
+              aria-invalid={!!fieldErrors.email}
+              className={`${INPUT_CLASS} ${fieldErrors.email ? "border-danger focus:border-danger" : ""}`}
             />
           </div>
+          {fieldErrors.email && (
+            <p className="font-sans text-[12px] text-danger">{fieldErrors.email}</p>
+          )}
         </motion.div>
 
         <motion.div variants={itemVariants} className="flex flex-col gap-1.5">
@@ -246,12 +289,14 @@ export default function SignUpPage() {
               id="password"
               type={showPass ? "text" : "password"}
               value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, password: e.target.value });
+                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+              }}
               placeholder="Min. 8 characters"
-              required
-              minLength={8}
               autoComplete="new-password"
-              className={`${INPUT_CLASS} pr-10`}
+              aria-invalid={!!fieldErrors.password}
+              className={`${INPUT_CLASS} pr-10 ${fieldErrors.password ? "border-danger focus:border-danger" : ""}`}
             />
             <button
               type="button"
@@ -262,9 +307,13 @@ export default function SignUpPage() {
               {showPass ? <EyeOff size={15} strokeWidth={1.6} /> : <Eye size={15} strokeWidth={1.6} />}
             </button>
           </div>
-          <p className="font-sans text-[11px] text-ink-muted">
-            Use at least 8 characters with a mix of letters and numbers.
-          </p>
+          {fieldErrors.password ? (
+            <p className="font-sans text-[12px] text-danger">{fieldErrors.password}</p>
+          ) : (
+            <p className="font-sans text-[11px] text-ink-muted">
+              Use at least 8 characters with a mix of letters and numbers.
+            </p>
+          )}
         </motion.div>
 
         {error && (

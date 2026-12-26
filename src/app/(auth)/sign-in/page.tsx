@@ -33,6 +33,25 @@ type AuthCallbackContext = {
   };
 };
 
+type FieldErrors = {
+  email?: string;
+  password?: string;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateSignIn(email: string, password: string): FieldErrors {
+  const errors: FieldErrors = {};
+  const trimmedEmail = email.trim();
+
+  if (!trimmedEmail) errors.email = "Email address is required.";
+  else if (!EMAIL_RE.test(trimmedEmail)) errors.email = "Enter a valid email address.";
+
+  if (!password) errors.password = "Password is required.";
+
+  return errors;
+}
+
 export default function SignInPage() {
   const router = useRouter();
 
@@ -42,14 +61,20 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+
+    const errors = validateSignIn(email, password);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setLoading(true);
 
     const result = await signIn.email(
-      { email, password },
+      { email: email.trim(), password },
       {
         onSuccess: (ctx: AuthCallbackContext) => {
           const role = ctx.data?.user?.role;
@@ -144,7 +169,7 @@ export default function SignInPage() {
       </motion.div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-0">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-0">
         <motion.div variants={itemVariants} className="mb-4 flex flex-col gap-1.5">
           <Label
             htmlFor="email"
@@ -162,13 +187,21 @@ export default function SignInPage() {
               id="email"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+              }}
               placeholder="you@example.com"
-              required
               autoComplete="email"
-              className="h-11 rounded-[4px] border-field bg-surface pl-10 font-sans text-sm text-ink placeholder:text-ink-muted transition-colors duration-200 focus:border-gold-ink focus:ring-0"
+              aria-invalid={!!fieldErrors.email}
+              className={`h-11 rounded-[4px] border-field bg-surface pl-10 font-sans text-sm text-ink placeholder:text-ink-muted transition-colors duration-200 focus:border-gold-ink focus:ring-0 ${
+                fieldErrors.email ? "border-danger focus:border-danger" : ""
+              }`}
             />
           </div>
+          {fieldErrors.email && (
+            <p className="font-sans text-[12px] text-danger">{fieldErrors.email}</p>
+          )}
         </motion.div>
 
         <motion.div variants={itemVariants} className="mb-2 flex flex-col gap-1.5">
@@ -196,11 +229,16 @@ export default function SignInPage() {
               id="password"
               type={showPass ? "text" : "password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+              }}
               placeholder="••••••••"
-              required
               autoComplete="current-password"
-              className="h-11 rounded-[4px] border-field bg-surface pl-10 pr-10 font-sans text-sm text-ink placeholder:text-ink-muted transition-colors duration-200 focus:border-gold-ink focus:ring-0"
+              aria-invalid={!!fieldErrors.password}
+              className={`h-11 rounded-[4px] border-field bg-surface pl-10 pr-10 font-sans text-sm text-ink placeholder:text-ink-muted transition-colors duration-200 focus:border-gold-ink focus:ring-0 ${
+                fieldErrors.password ? "border-danger focus:border-danger" : ""
+              }`}
             />
             <button
               type="button"
@@ -211,6 +249,9 @@ export default function SignInPage() {
               {showPass ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
             </button>
           </div>
+          {fieldErrors.password && (
+            <p className="font-sans text-[12px] text-danger">{fieldErrors.password}</p>
+          )}
         </motion.div>
 
         {error && (
@@ -267,4 +308,3 @@ function AppleIcon() {
     </svg>
   );
 }
-

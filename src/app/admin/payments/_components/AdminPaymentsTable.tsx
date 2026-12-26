@@ -1,23 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface Payment {
+export interface PaymentRow {
   id: string;
-  amount: any;
+  amount: number;
   status: string;
   type: string | null;
   reference: string | null;
-  createdAt: Date;
+  createdAt: Date | string;
   user: { id: string; name: string | null; email: string; image: string | null };
   listing: { id: string; title: string } | null;
 }
 
 interface Props {
-  payments: Payment[];
+  payments: PaymentRow[];
   total: number;
   page: number;
   take: number;
@@ -28,7 +29,7 @@ interface Props {
 
 const STATUS_STYLES: Record<string, string> = {
   success: "text-green-400 bg-green-400/10",
-  failed:  "text-red-400 bg-red-400/10",
+  failed: "text-red-400 bg-red-400/10",
   pending: "text-yellow-400 bg-yellow-400/10",
 };
 
@@ -54,25 +55,26 @@ export function AdminPaymentsTable({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {/* Tabs + Search */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <div className="flex gap-1 p-1 rounded-lg" style={{ background: "#161616" }}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-1 rounded-lg p-1" style={{ background: "#161616" }}>
           {STATUSES.map((s) => (
             <button
               key={s}
+              type="button"
               onClick={() => pushParams({ status: s, page: "1" })}
               className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5",
+                "flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                 status === s
-                  ? "text-[#C9A84C] bg-[#C9A84C]/10"
-                  : "text-[#5A5750] hover:text-[#8A8680]"
+                  ? "bg-[#C9A84C]/10 text-[#C9A84C]"
+                  : "text-[#5A5750] hover:text-[#8A8680]",
               )}
             >
               {s.charAt(0).toUpperCase() + s.slice(1)}
               {s !== "ALL" && countMap[s] ? (
                 <span
-                  className="text-[10px] px-1.5 py-0.5 rounded-full"
+                  className="rounded-full px-1.5 py-0.5 text-[10px]"
                   style={{
                     background:
                       status === s ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.05)",
@@ -86,7 +88,11 @@ export function AdminPaymentsTable({
         </div>
 
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#5A5750" }} />
+          <Search
+            size={13}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "#5A5750" }}
+          />
           <input
             defaultValue={q}
             placeholder="Search reference, agent…"
@@ -94,7 +100,7 @@ export function AdminPaymentsTable({
               e.key === "Enter" &&
               pushParams({ q: (e.target as HTMLInputElement).value, page: "1" })
             }
-            className="h-9 pl-8 pr-4 rounded-lg text-xs outline-none w-64"
+            className="h-9 w-64 rounded-lg pl-8 pr-4 text-xs outline-none"
             style={{
               background: "#161616",
               border: "1px solid rgba(255,255,255,0.06)",
@@ -106,7 +112,7 @@ export function AdminPaymentsTable({
 
       {/* Table */}
       <div
-        className="rounded-xl border overflow-hidden"
+        className="overflow-x-auto rounded-xl border"
         style={{ background: "#161616", borderColor: "rgba(255,255,255,0.06)" }}
       >
         {payments.length === 0 ? (
@@ -121,18 +127,18 @@ export function AdminPaymentsTable({
                   (h) => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left text-[11px] uppercase tracking-widest font-medium"
+                      className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest"
                       style={{ color: "#5A5750" }}
                     >
                       {h}
                     </th>
-                  )
+                  ),
                 )}
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: "rgba(255,255,255,0.03)" }}>
               {payments.map((p) => (
-                <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr key={p.id} className="transition-colors hover:bg-white/[0.02]">
                   {/* Agent */}
                   <td className="px-4 py-3">
                     <p className="text-xs font-medium" style={{ color: "#F0EDE6" }}>
@@ -146,21 +152,26 @@ export function AdminPaymentsTable({
                   {/* Listing */}
                   <td className="px-4 py-3">
                     {p.listing ? (
-                      <a
+                      <Link
                         href={`/admin/listings/${p.listing.id}`}
-                        className="text-xs max-w-[140px] truncate block hover:underline"
+                        className="block max-w-[180px] truncate text-xs hover:underline"
                         style={{ color: "#8A8680" }}
                       >
                         {p.listing.title}
-                      </a>
+                      </Link>
                     ) : (
-                      <span className="text-xs" style={{ color: "#5A5750" }}>—</span>
+                      <span className="text-xs" style={{ color: "#5A5750" }}>
+                        —
+                      </span>
                     )}
                   </td>
 
                   {/* Amount */}
                   <td className="px-4 py-3">
-                    <span className="text-xs font-medium tabular-nums" style={{ color: "#F0EDE6" }}>
+                    <span
+                      className="text-xs font-medium tabular-nums"
+                      style={{ color: "#F0EDE6" }}
+                    >
                       KES {Number(p.amount).toLocaleString()}
                     </span>
                   </td>
@@ -168,7 +179,7 @@ export function AdminPaymentsTable({
                   {/* Type */}
                   <td className="px-4 py-3">
                     <span
-                      className="text-[11px] px-2 py-1 rounded font-mono"
+                      className="rounded px-2 py-1 font-mono text-[11px]"
                       style={{ background: "rgba(255,255,255,0.04)", color: "#8A8680" }}
                     >
                       {p.type ?? "—"}
@@ -179,8 +190,8 @@ export function AdminPaymentsTable({
                   <td className="px-4 py-3">
                     <span
                       className={cn(
-                        "text-[11px] px-2 py-1 rounded font-medium",
-                        STATUS_STYLES[p.status] ?? "text-[#8A8680] bg-white/5"
+                        "rounded px-2 py-1 text-[11px] font-medium",
+                        STATUS_STYLES[p.status] ?? "bg-white/5 text-[#8A8680]",
                       )}
                     >
                       {p.status}
@@ -189,7 +200,7 @@ export function AdminPaymentsTable({
 
                   {/* Reference */}
                   <td className="px-4 py-3">
-                    <span className="text-[11px] font-mono" style={{ color: "#5A5750" }}>
+                    <span className="font-mono text-[11px]" style={{ color: "#5A5750" }}>
                       {p.reference ?? "—"}
                     </span>
                   </td>
@@ -213,16 +224,18 @@ export function AdminPaymentsTable({
           </span>
           <div className="flex gap-2">
             <button
+              type="button"
               disabled={page <= 1}
               onClick={() => pushParams({ page: String(page - 1) })}
-              className="p-1.5 rounded-lg hover:bg-white/5 disabled:opacity-30"
+              className="cursor-pointer rounded-lg p-1.5 hover:bg-white/5 disabled:opacity-30"
             >
               <ChevronLeft size={14} />
             </button>
             <button
+              type="button"
               disabled={page >= totalPages}
               onClick={() => pushParams({ page: String(page + 1) })}
-              className="p-1.5 rounded-lg hover:bg-white/5 disabled:opacity-30"
+              className="cursor-pointer rounded-lg p-1.5 hover:bg-white/5 disabled:opacity-30"
             >
               <ChevronRight size={14} />
             </button>
@@ -232,4 +245,3 @@ export function AdminPaymentsTable({
     </div>
   );
 }
-

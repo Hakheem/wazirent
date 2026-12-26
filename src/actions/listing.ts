@@ -157,18 +157,6 @@ export async function getActiveListings(filters: ListingFilters = {}) {
       page = 1,
     } = filters;
 
-    console.log("🔍 Filters received:", {
-      q,
-      type,
-      county,
-      minPrice,
-      maxPrice,
-      beds,
-      baths,
-      amenities,
-      sort,
-      page,
-    });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: Record<string, any> = { status: "ACTIVE" };
@@ -197,7 +185,6 @@ export async function getActiveListings(filters: ListingFilters = {}) {
       where.amenities = { hasEvery: amenities };
     }
 
-    console.log("📦 Prisma where clause:", JSON.stringify(where, null, 2));
 
     const orderBy =
       sort === "price_asc"
@@ -216,8 +203,6 @@ export async function getActiveListings(filters: ListingFilters = {}) {
     });
 
     const total = await prisma.listing.count({ where });
-
-    console.log(`✅ Found ${total} listings, returning ${raw.length}`);
 
     return {
       listings: raw.map(serializeListing),

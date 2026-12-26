@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { format, formatDistanceToNow } from "date-fns";
 import { Star, StarOff, Plus, Search, Loader2 } from "lucide-react";
@@ -8,26 +9,32 @@ import { setListingFeatured, removeListingFeatured } from "@/actions/admin";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-interface Listing {
+export interface FeaturedListingItem {
   id: string;
   title: string;
   city: string;
   county: string;
+  status: string;
   images: string[];
-  featuredUntil: Date | null;
+  featuredUntil: string | null;
   agent: { name: string | null; email: string };
 }
 
 interface Props {
-  active: Listing[];
-  expired: Listing[];
-  eligible: Listing[];
+  active: FeaturedListingItem[];
+  expired: FeaturedListingItem[];
+  eligible: FeaturedListingItem[];
+  counts: {
+    active: number;
+    expired: number;
+    eligible: number;
+  };
   tab: string;
   q: string;
 }
 
 const DURATION_OPTIONS = [
-  { label: "7 days",  days: 7  },
+  { label: "7 days", days: 7 },
   { label: "14 days", days: 14 },
   { label: "30 days", days: 30 },
   { label: "90 days", days: 90 },
@@ -35,7 +42,14 @@ const DURATION_OPTIONS = [
 
 const TABS = ["active", "expired", "eligible"] as const;
 
-export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
+export function FeaturedManager({
+  active,
+  expired,
+  eligible,
+  counts,
+  tab,
+  q,
+}: Props) {
   const router = useRouter();
   const path = usePathname();
   const [pending, startTransition] = useTransition();
@@ -52,8 +66,12 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
     setActionId(id);
     startTransition(async () => {
       const res = await removeListingFeatured(id);
-      if (res.ok) toast.success("Featured status removed.");
-      else toast.error(res.error ?? "Failed.");
+      if (res.ok) {
+        toast.success("Featured status removed.");
+        router.refresh();
+      } else {
+        toast.error(res.error ?? "Failed.");
+      }
       setActionId(null);
     });
   }
@@ -65,6 +83,7 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
       if (res.ok) {
         toast.success(`Featured for ${days} days.`);
         setSetFeatureId(null);
+        router.refresh();
       } else {
         toast.error(res.error ?? "Failed.");
       }
@@ -72,32 +91,45 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
     });
   }
 
-  const lists: Record<string, Listing[]> = { active, expired, eligible };
+  const lists: Record<string, FeaturedListingItem[]> = { active, expired, eligible };
   const current = lists[tab] ?? active;
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {/* Tabs + Search */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <div className="flex gap-1 p-1 rounded-lg" style={{ background: "#161616" }}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1 rounded-lg p-1" style={{ background: "#161616" }}>
           {TABS.map((t) => (
             <button
               key={t}
+              type="button"
               onClick={() => pushParams({ tab: t })}
               className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors capitalize",
+                "flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors",
                 tab === t
-                  ? "text-[#C9A84C] bg-[#C9A84C]/10"
-                  : "text-[#5A5750] hover:text-[#8A8680]"
+                  ? "bg-[#C9A84C]/10 text-[#C9A84C]"
+                  : "text-[#5A5750] hover:text-[#8A8680]",
               )}
             >
               {t}
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[10px] tabular-nums"
+                style={{
+                  background: tab === t ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.05)",
+                }}
+              >
+                {counts[t]}
+              </span>
             </button>
           ))}
         </div>
 
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#5A5750" }} />
+          <Search
+            size={13}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "#5A5750" }}
+          />
           <input
             defaultValue={q}
             placeholder="Search listings…"
@@ -105,7 +137,7 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
               e.key === "Enter" &&
               pushParams({ q: (e.target as HTMLInputElement).value })
             }
-            className="h-9 pl-8 pr-4 rounded-lg text-xs outline-none w-56"
+            className="h-9 w-full rounded-lg pl-8 pr-4 text-xs outline-none sm:w-64"
             style={{
               background: "#161616",
               border: "1px solid rgba(255,255,255,0.06)",
@@ -117,45 +149,58 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
 
       {/* Listings */}
       <div
-        className="rounded-xl border overflow-hidden"
+        className="w-full overflow-hidden rounded-xl border"
         style={{ background: "#161616", borderColor: "rgba(255,255,255,0.06)" }}
       >
         {current.length === 0 ? (
           <div className="py-14 text-center text-sm" style={{ color: "#5A5750" }}>
-            {tab === "active"   && "No currently featured listings."}
-            {tab === "expired"  && "No expired featured listings."}
+            {tab === "active" && "No currently featured listings."}
+            {tab === "expired" && "No expired featured listings."}
             {tab === "eligible" && "No eligible listings found."}
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
             {current.map((l) => (
               <div key={l.id}>
-                <div className="px-5 py-4 flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:flex-nowrap">
                   {/* Thumb */}
                   <div
-                    className="w-10 h-10 rounded-lg overflow-hidden shrink-0"
+                    className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg"
                     style={{ background: "#2A2A2A" }}
                   >
                     {l.images[0] && (
-                      <img src={l.images[0]} alt="" className="w-full h-full object-cover" />
+                      <Image
+                        src={l.images[0]}
+                        alt={l.title}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
                     )}
                   </div>
 
                   {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium truncate" style={{ color: "#F0EDE6" }}>
-                      {l.title}
-                    </p>
-                    <p className="text-[11px] mt-0.5" style={{ color: "#5A5750" }}>
-                      {l.city}, {l.county} · {l.agent.name}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-xs font-medium" style={{ color: "#F0EDE6" }}>
+                        {l.title}
+                      </p>
+                      {l.status !== "ACTIVE" && (
+                        <span className="rounded bg-yellow-400/10 px-1.5 py-0.5 text-[10px] text-yellow-400">
+                          {l.status}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px]" style={{ color: "#5A5750" }}>
+                      {l.city}, {l.county} · {l.agent.name ?? l.agent.email}
                     </p>
                   </div>
 
                   {/* Featured until */}
                   {l.featuredUntil && (
-                    <div className="text-right shrink-0">
+                    <div className="shrink-0 text-right">
                       <p className="text-[11px]" style={{ color: "#C9A84C" }}>
-                        <Star size={10} className="inline mr-1" />
+                        <Star size={10} className="mr-1 inline" />
                         Until {format(new Date(l.featuredUntil), "PP")}
                       </p>
                       <p className="text-[10px]" style={{ color: "#5A5750" }}>
@@ -165,27 +210,33 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
                   )}
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-2">
                     {(tab === "active" || tab === "expired") && (
                       <>
                         <button
+                          type="button"
                           onClick={() =>
                             setSetFeatureId(setFeatureId === l.id ? null : l.id)
                           }
-                          className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-[11px] font-medium transition-colors"
+                          className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[11px] font-medium transition-colors"
                           style={{ background: "rgba(201,168,76,0.1)", color: "#C9A84C" }}
                         >
                           <Plus size={12} />
                           Extend
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleRemove(l.id)}
                           disabled={pending && actionId === l.id}
-                          className="p-2 rounded-lg transition-colors hover:bg-red-500/10"
+                          className="cursor-pointer rounded-lg p-2 transition-colors hover:bg-red-500/10"
                           title="Remove featured"
                         >
                           {pending && actionId === l.id ? (
-                            <Loader2 size={13} className="animate-spin" style={{ color: "#F87171" }} />
+                            <Loader2
+                              size={13}
+                              className="animate-spin"
+                              style={{ color: "#F87171" }}
+                            />
                           ) : (
                             <StarOff size={13} className="text-red-400" />
                           )}
@@ -195,10 +246,11 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
 
                     {tab === "eligible" && (
                       <button
+                        type="button"
                         onClick={() =>
                           setSetFeatureId(setFeatureId === l.id ? null : l.id)
                         }
-                        className="flex items-center gap-1.5 px-3 h-8 rounded-lg text-[11px] font-medium"
+                        className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[11px] font-medium"
                         style={{ background: "rgba(201,168,76,0.1)", color: "#C9A84C" }}
                       >
                         <Star size={12} />
@@ -211,19 +263,22 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
                 {/* Duration picker */}
                 {setFeatureId === l.id && (
                   <div
-                    className="px-5 pb-4 flex items-center gap-3"
+                    className="flex flex-wrap items-center gap-2 px-5 pb-4 pt-3"
                     style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}
                   >
-                    <p className="text-[11px]" style={{ color: "#5A5750" }}>Duration:</p>
+                    <p className="mr-1 text-[11px]" style={{ color: "#5A5750" }}>
+                      Duration:
+                    </p>
                     {DURATION_OPTIONS.map((opt) => (
                       <button
                         key={opt.days}
+                        type="button"
                         onClick={() => setDays(opt.days)}
                         className={cn(
-                          "text-[11px] px-3 py-1.5 rounded-lg font-medium transition-colors",
+                          "cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-medium transition-colors",
                           days === opt.days
-                            ? "text-[#C9A84C] bg-[#C9A84C]/10"
-                            : "text-[#5A5750] hover:text-[#8A8680]"
+                            ? "bg-[#C9A84C]/10 text-[#C9A84C]"
+                            : "text-[#5A5750] hover:text-[#8A8680]",
                         )}
                         style={{ border: "1px solid rgba(255,255,255,0.06)" }}
                       >
@@ -231,9 +286,10 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
                       </button>
                     ))}
                     <button
+                      type="button"
                       onClick={() => handleSet(l.id)}
                       disabled={pending && actionId === l.id}
-                      className="ml-auto flex items-center gap-1.5 px-4 h-8 rounded-lg text-[11px] font-medium"
+                      className="ml-auto flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-4 text-[11px] font-medium"
                       style={{ background: "#C9A84C", color: "#0F0F0F" }}
                     >
                       {pending && actionId === l.id ? (
@@ -252,4 +308,3 @@ export function FeaturedManager({ active, expired, eligible, tab, q }: Props) {
     </div>
   );
 }
-

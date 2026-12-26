@@ -1,7 +1,11 @@
+
 import prisma from "@/lib/prisma";
 import { AdminListingsTable } from "./_components/AdminListingsTable";
+import { ListingStatus } from "@/generated/prisma/enums";
+import { Prisma } from "@/generated/prisma/client";
 
 export const metadata = { title: "Listings · Admin" };
+export const dynamic = "force-dynamic";
 
 const STATUSES = ["ALL", "PENDING", "ACTIVE", "REJECTED", "ARCHIVED"] as const;
 
@@ -11,21 +15,29 @@ export default async function AdminListingsPage({
   searchParams: Promise<{ status?: string; q?: string; page?: string }>;
 }) {
   const { status = "PENDING", q = "", page = "1" } = await searchParams;
+  const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
   const take = 20;
-  const skip = (Number(page) - 1) * take;
+  const skip = (currentPage - 1) * take;
 
-  const where = {
-    ...(status !== "ALL" ? { status: status as any } : {}),
-    ...(q ? {
-      OR: [
-        { title: { contains: q, mode: "insensitive" as const } },
-        { city:  { contains: q, mode: "insensitive" as const } },
-        { agent: { name: { contains: q, mode: "insensitive" as const } } },
-      ],
-    } : {}),
+  const validStatus =
+    status !== "ALL" && Object.values(ListingStatus).includes(status as ListingStatus)
+      ? (status as ListingStatus)
+      : undefined;
+
+  const where: Prisma.ListingWhereInput = {
+    ...(validStatus ? { status: validStatus } : {}),
+    ...(q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" } },
+            { city: { contains: q, mode: "insensitive" } },
+            { agent: { name: { contains: q, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
   };
 
-  const [listings, total] = await Promise.all([
+  const [listings, total, counts] = await Promise.all([
     prisma.listing.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -37,30 +49,50 @@ export default async function AdminListingsPage({
       },
     }),
     prisma.listing.count({ where }),
-  ]); 
+    prisma.listing.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    }),
+  ]);
 
-  // Count badges for tabs
-  const counts = await prisma.listing.groupBy({
-    by: ["status"],
-    _count: { _all: true },
-  });
   const countMap = Object.fromEntries(counts.map((c) => [c.status, c._count._all]));
 
+  const serializedListings = listings.map((l) => ({
+    id: l.id,
+    title: l.title,
+    city: l.city,
+    county: l.county,
+    type: String(l.type),
+    status: String(l.status),
+    price: Number(l.price),
+    createdAt: l.createdAt,
+    images: l.images,
+    agent: {
+      id: l.agent.id,
+      name: l.agent.name ?? l.agent.email,
+      email: l.agent.email,
+      image: l.agent.image ?? null,
+    },
+    _count: l._count,
+  }));
+
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="w-full space-y-6">
       <div>
-        <h1 className="text-2xl font-serif" style={{ color: "#F0EDE6" }}>Listings</h1>
-        <p className="text-sm mt-1" style={{ color: "#8A8680" }}>
+        <h1 className="font-serif text-2xl" style={{ color: "#F0EDE6" }}>
+          Listings
+        </h1>
+        <p className="mt-1 text-sm" style={{ color: "#8A8680" }}>
           Review, approve or reject agent listings.
         </p>
       </div>
 
       <AdminListingsTable
-        listings={listings as any}
+        listings={serializedListings}
         total={total}
-        page={Number(page)}
+        page={currentPage}
         take={take}
-        status={status}
+        status={validStatus ?? "ALL"}
         q={q}
         countMap={countMap}
         statuses={[...STATUSES]}

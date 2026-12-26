@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -24,7 +26,7 @@ interface Agent {
   phone: string | null;
   agencyName: string | null;
   isActive: boolean;
-  createdAt: Date;
+  createdAt: Date | string;
   _count: { listings: number; leads: number };
 }
 
@@ -61,12 +63,20 @@ export function AdminAgentsTable({
     router.push(`${path}?${sp.toString()}`);
   }
 
-  function handleAction(id: string, fn: (id: string) => Promise<{ ok: boolean; error?: string }>, msg: string) {
+  function handleAction(
+    id: string,
+    fn: (id: string) => Promise<{ ok: boolean; error?: string }>,
+    msg: string,
+  ) {
     setActionId(id);
     startTransition(async () => {
       const res = await fn(id);
-      if (res.ok) toast.success(msg);
-      else toast.error(res.error ?? "Action failed.");
+      if (res.ok) {
+        toast.success(msg);
+        router.refresh();
+      } else {
+        toast.error(res.error ?? "Action failed.");
+      }
       setActionId(null);
     });
   }
@@ -83,21 +93,27 @@ export function AdminAgentsTable({
   return (
     <div className="space-y-4">
       {/* Tabs + Search */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <div className="flex gap-1 p-1 rounded-lg" style={{ background: "#161616" }}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-1 rounded-lg p-1" style={{ background: "#161616" }}>
           {TABS.map((t) => (
             <button
               key={t}
+              type="button"
               onClick={() => pushParams({ status: t, page: "1" })}
               className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5",
-                status === t ? "text-[#C9A84C] bg-[#C9A84C]/10" : "text-[#5A5750] hover:text-[#8A8680]"
+                "flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                status === t
+                  ? "bg-[#C9A84C]/10 text-[#C9A84C]"
+                  : "text-[#5A5750] hover:text-[#8A8680]",
               )}
             >
               {t}
               <span
-                className="text-[10px] px-1.5 py-0.5 rounded-full"
-                style={{ background: status === t ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.05)" }}
+                className="rounded-full px-1.5 py-0.5 text-[10px]"
+                style={{
+                  background:
+                    status === t ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.05)",
+                }}
               >
                 {countMap[t]}
               </span>
@@ -106,7 +122,11 @@ export function AdminAgentsTable({
         </div>
 
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#5A5750" }} />
+          <Search
+            size={13}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "#5A5750" }}
+          />
           <input
             defaultValue={q}
             placeholder="Search name, email, agency…"
@@ -114,7 +134,7 @@ export function AdminAgentsTable({
               e.key === "Enter" &&
               pushParams({ q: (e.target as HTMLInputElement).value, page: "1" })
             }
-            className="h-9 pl-8 pr-4 rounded-lg text-xs outline-none w-64"
+            className="h-9 w-64 rounded-lg pl-8 pr-4 text-xs outline-none"
             style={{
               background: "#161616",
               border: "1px solid rgba(255,255,255,0.06)",
@@ -126,7 +146,7 @@ export function AdminAgentsTable({
 
       {/* Table */}
       <div
-        className="rounded-xl border overflow-hidden"
+        className="overflow-hidden rounded-xl border"
         style={{ background: "#161616", borderColor: "rgba(255,255,255,0.06)" }}
       >
         {agents.length === 0 ? (
@@ -137,35 +157,43 @@ export function AdminAgentsTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-                {["Agent", "Agency", "Listings", "Leads", "Status", "Joined", "Actions"].map((h) => (
-                  <th
-                    key={h}
-                    className="px-4 py-3 text-left text-[11px] uppercase tracking-widest font-medium"
-                    style={{ color: "#5A5750" }}
-                  >
-                    {h}
-                  </th>
-                ))}
+                {["Agent", "Agency", "Listings", "Leads", "Status", "Joined", "Actions"].map(
+                  (h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest"
+                      style={{ color: "#5A5750" }}
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: "rgba(255,255,255,0.03)" }}>
               {agents.map((a) => (
-                <tr key={a.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr key={a.id} className="transition-colors hover:bg-white/[0.02]">
                   {/* Agent */}
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-9 h-9 rounded-full overflow-hidden shrink-0 flex items-center justify-center text-xs font-medium"
+                        className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-medium"
                         style={{ background: "rgba(201,168,76,0.12)", color: "#C9A84C" }}
                       >
                         {a.image ? (
-                          <img src={a.image} alt="" className="w-full h-full object-cover" />
+                          <Image
+                            src={a.image}
+                            alt={a.name ?? a.email}
+                            fill
+                            sizes="36px"
+                            className="object-cover"
+                          />
                         ) : (
                           (a.name ?? a.email).charAt(0).toUpperCase()
                         )}
                       </div>
                       <div>
-                        <p className="font-medium text-xs" style={{ color: "#F0EDE6" }}>
+                        <p className="text-xs font-medium" style={{ color: "#F0EDE6" }}>
                           {a.name ?? "—"}
                         </p>
                         <p className="text-[11px]" style={{ color: "#5A5750" }}>
@@ -194,10 +222,10 @@ export function AdminAgentsTable({
                   <td className="px-4 py-3">
                     <span
                       className={cn(
-                        "text-[11px] px-2 py-1 rounded font-medium",
+                        "rounded px-2 py-1 text-[11px] font-medium",
                         a.isActive
-                          ? "text-green-400 bg-green-400/10"
-                          : "text-red-400 bg-red-400/10"
+                          ? "bg-green-400/10 text-green-400"
+                          : "bg-red-400/10 text-red-400",
                       )}
                     >
                       {a.isActive ? "Active" : "Suspended"}
@@ -214,42 +242,48 @@ export function AdminAgentsTable({
                     <div className="flex items-center gap-2">
                       {a.isActive ? (
                         <button
-                          onClick={() =>
-                            handleAction(a.id, suspendAgent, "Agent suspended.")
-                          }
+                          type="button"
+                          onClick={() => handleAction(a.id, suspendAgent, "Agent suspended.")}
                           disabled={pending && actionId === a.id}
-                          className="p-1.5 rounded-lg transition-colors hover:bg-red-500/10"
+                          className="cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-red-500/10"
                           title="Suspend"
                         >
                           {pending && actionId === a.id ? (
-                            <Loader2 size={14} className="animate-spin" style={{ color: "#F87171" }} />
+                            <Loader2
+                              size={14}
+                              className="animate-spin"
+                              style={{ color: "#F87171" }}
+                            />
                           ) : (
                             <ShieldOff size={14} className="text-red-400" />
                           )}
                         </button>
                       ) : (
                         <button
-                          onClick={() =>
-                            handleAction(a.id, reinstateAgent, "Agent reinstated.")
-                          }
+                          type="button"
+                          onClick={() => handleAction(a.id, reinstateAgent, "Agent reinstated.")}
                           disabled={pending && actionId === a.id}
-                          className="p-1.5 rounded-lg transition-colors hover:bg-green-500/10"
+                          className="cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-green-500/10"
                           title="Reinstate"
                         >
                           {pending && actionId === a.id ? (
-                            <Loader2 size={14} className="animate-spin" style={{ color: "#34D399" }} />
+                            <Loader2
+                              size={14}
+                              className="animate-spin"
+                              style={{ color: "#34D399" }}
+                            />
                           ) : (
                             <ShieldCheck size={14} className="text-green-400" />
                           )}
                         </button>
                       )}
-                      <a
+                      <Link
                         href={`/admin/agents/${a.id}`}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-white/5"
+                        className="rounded-lg p-1.5 transition-colors hover:bg-white/5"
                         title="View detail"
                       >
                         <Eye size={14} style={{ color: "#5A5750" }} />
-                      </a>
+                      </Link>
                     </div>
                   </td>
                 </tr>
@@ -267,16 +301,18 @@ export function AdminAgentsTable({
           </span>
           <div className="flex gap-2">
             <button
+              type="button"
               disabled={page <= 1}
               onClick={() => pushParams({ page: String(page - 1) })}
-              className="p-1.5 rounded-lg hover:bg-white/5 disabled:opacity-30"
+              className="cursor-pointer rounded-lg p-1.5 hover:bg-white/5 disabled:opacity-30"
             >
               <ChevronLeft size={14} />
             </button>
             <button
+              type="button"
               disabled={page >= totalPages}
               onClick={() => pushParams({ page: String(page + 1) })}
-              className="p-1.5 rounded-lg hover:bg-white/5 disabled:opacity-30"
+              className="cursor-pointer rounded-lg p-1.5 hover:bg-white/5 disabled:opacity-30"
             >
               <ChevronRight size={14} />
             </button>
@@ -286,3 +322,4 @@ export function AdminAgentsTable({
     </div>
   );
 }
+

@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import { AdminAgentsTable } from "./_components/AdminAgentsTable";
 
 export const metadata = { title: "Agents · Admin" };
+export const dynamic = "force-dynamic";
 
 export default async function AdminAgentsPage({
   searchParams,
@@ -9,18 +10,19 @@ export default async function AdminAgentsPage({
   searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
   const { q = "", status = "ALL", page = "1" } = await searchParams;
+  const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
   const take = 20;
-  const skip = (Number(page) - 1) * take;
+  const skip = (currentPage - 1) * take;
 
   const where = {
     role: "AGENT" as const,
-    ...(status === "ACTIVE"    ? { isActive: true }  : {}),
+    ...(status === "ACTIVE" ? { isActive: true } : {}),
     ...(status === "SUSPENDED" ? { isActive: false } : {}),
     ...(q
       ? {
           OR: [
-            { name:       { contains: q, mode: "insensitive" as const } },
-            { email:      { contains: q, mode: "insensitive" as const } },
+            { name: { contains: q, mode: "insensitive" as const } },
+            { email: { contains: q, mode: "insensitive" as const } },
             { agencyName: { contains: q, mode: "insensitive" as const } },
           ],
         }
@@ -56,18 +58,20 @@ export default async function AdminAgentsPage({
   ]);
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-serif" style={{ color: "#F0EDE6" }}>Agents</h1>
-        <p className="text-sm mt-1" style={{ color: "#8A8680" }}>
+        <h1 className="font-serif text-2xl" style={{ color: "#F0EDE6" }}>
+          Agents
+        </h1>
+        <p className="mt-1 text-sm" style={{ color: "#8A8680" }}>
           Manage agent accounts and access.
         </p>
       </div>
 
       <AdminAgentsTable
-        agents={agents as any}
+        agents={agents}
         total={total}
-        page={Number(page)}
+        page={currentPage}
         take={take}
         q={q}
         status={status}

@@ -1,9 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import { CheckCircle2, XCircle, Eye, Search, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import {
+  CheckCircle2,
+  XCircle,
+  Eye,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+} from "lucide-react";
 import { approveListing, rejectListing } from "@/actions/admin";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -17,7 +27,7 @@ interface Listing {
   type: string;
   status: string;
   price: number;
-  createdAt: Date;
+  createdAt: Date | string;
   images: string[];
   agent: { id: string; name: string; email: string; image: string | null };
   _count: { leads: number };
@@ -36,8 +46,8 @@ interface Props {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING:  "text-yellow-400 bg-yellow-400/10",
-  ACTIVE:   "text-green-400 bg-green-400/10",
+  PENDING: "text-yellow-400 bg-yellow-400/10",
+  ACTIVE: "text-green-400 bg-green-400/10",
   REJECTED: "text-red-400 bg-red-400/10",
   ARCHIVED: "text-[#5A5750] bg-white/5",
 };
@@ -67,23 +77,36 @@ export function AdminListingsTable({
     router.push(`${path}?${sp.toString()}`);
   }
 
-  async function handleApprove(id: string) {
+  function handleApprove(id: string) {
     setActionId(id);
     startTransition(async () => {
       const res = await approveListing(id);
-      if (res.ok) toast.success("Listing approved and live.");
-      else toast.error(res.error);
+      if (res.ok) {
+        toast.success("Listing approved and live.");
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
       setActionId(null);
     });
   }
 
-  async function handleReject(id: string) {
-    if (!rejectNote.trim()) { toast.error("Please add a rejection note."); return; }
+  function handleReject(id: string) {
+    if (!rejectNote.trim()) {
+      toast.error("Please add a rejection note.");
+      return;
+    }
     setActionId(id);
     startTransition(async () => {
       const res = await rejectListing(id, rejectNote);
-      if (res.ok) { toast.success("Listing rejected."); setRejectId(null); setRejectNote(""); }
-      else toast.error(res.error);
+      if (res.ok) {
+        toast.success("Listing rejected.");
+        setRejectId(null);
+        setRejectNote("");
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
       setActionId(null);
     });
   }
@@ -91,25 +114,29 @@ export function AdminListingsTable({
   const totalPages = Math.ceil(total / take);
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {/* Tabs + Search */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-        <div className="flex gap-1 p-1 rounded-lg" style={{ background: "#161616" }}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1 rounded-lg p-1" style={{ background: "#161616" }}>
           {statuses.map((s) => (
             <button
               key={s}
+              type="button"
               onClick={() => pushParams({ status: s, page: "1" })}
               className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5",
-                status === s ? "text-[#C9A84C] bg-[#C9A84C]/10" : "text-[#5A5750] hover:text-[#8A8680]"
+                "flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                status === s
+                  ? "bg-[#C9A84C]/10 text-[#C9A84C]"
+                  : "text-[#5A5750] hover:text-[#8A8680]",
               )}
             >
               {s}
               {s !== "ALL" && countMap[s] ? (
                 <span
-                  className="text-[10px] px-1.5 py-0.5 rounded-full"
+                  className="rounded-full px-1.5 py-0.5 text-[10px]"
                   style={{
-                    background: status === s ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.05)",
+                    background:
+                      status === s ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.05)",
                   }}
                 >
                   {countMap[s]}
@@ -120,7 +147,11 @@ export function AdminListingsTable({
         </div>
 
         <div className="relative">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#5A5750" }} />
+          <Search
+            size={13}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "#5A5750" }}
+          />
           <input
             defaultValue={q}
             placeholder="Search title, city, agent…"
@@ -128,7 +159,7 @@ export function AdminListingsTable({
               e.key === "Enter" &&
               pushParams({ q: (e.target as HTMLInputElement).value, page: "1" })
             }
-            className="h-9 pl-8 pr-4 rounded-lg text-xs outline-none w-64"
+            className="h-9 w-full rounded-lg pl-8 pr-4 text-xs outline-none sm:w-64"
             style={{
               background: "#161616",
               border: "1px solid rgba(255,255,255,0.06)",
@@ -140,19 +171,20 @@ export function AdminListingsTable({
 
       {/* Table */}
       <div
-        className="rounded-xl border overflow-hidden"
+        className="overflow-x-auto rounded-xl border"
         style={{ background: "#161616", borderColor: "rgba(255,255,255,0.06)" }}
       >
         {isLoading ? (
-          /* ── Skeleton rows ── */
           <table className="w-full">
             <thead>
               <tr className="border-b" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-                {["Listing", "Agent", "Type", "Status", "Leads", "Submitted", "Actions"].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left">
-                    <Skeleton className="h-3 w-14" />
-                  </th>
-                ))}
+                {["Listing", "Agent", "Type", "Status", "Leads", "Submitted", "Actions"].map(
+                  (h) => (
+                    <th key={h} className="px-4 py-3 text-left">
+                      <Skeleton className="h-3 w-14" />
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: "rgba(255,255,255,0.03)" }}>
@@ -160,22 +192,32 @@ export function AdminListingsTable({
                 <tr key={i}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <Skeleton className="w-10 h-10 rounded-lg shrink-0" />
+                      <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
                       <div className="space-y-1.5">
                         <Skeleton className="h-3 w-36" />
                         <Skeleton className="h-2.5 w-24" />
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 space-y-1.5">
+                  <td className="space-y-1.5 px-4 py-3">
                     <Skeleton className="h-3 w-24" />
                     <Skeleton className="h-2.5 w-32" />
                   </td>
-                  <td className="px-4 py-3"><Skeleton className="h-6 w-20 rounded" /></td>
-                  <td className="px-4 py-3"><Skeleton className="h-6 w-16 rounded" /></td>
-                  <td className="px-4 py-3"><Skeleton className="h-3 w-6" /></td>
-                  <td className="px-4 py-3"><Skeleton className="h-3 w-20" /></td>
-                  <td className="px-4 py-3"><Skeleton className="h-7 w-16 rounded-lg" /></td>
+                  <td className="px-4 py-3">
+                    <Skeleton className="h-6 w-20 rounded" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Skeleton className="h-6 w-16 rounded" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Skeleton className="h-3 w-6" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Skeleton className="h-3 w-20" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Skeleton className="h-7 w-16 rounded-lg" />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -188,39 +230,47 @@ export function AdminListingsTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b" style={{ borderColor: "rgba(255,255,255,0.04)" }}>
-                {["Listing", "Agent", "Type", "Status", "Leads", "Submitted", "Actions"].map((h) => (
-                  <th
-                    key={h}
-                    className="px-4 py-3 text-left text-[11px] uppercase tracking-widest font-medium"
-                    style={{ color: "#5A5750" }}
-                  >
-                    {h}
-                  </th>
-                ))}
+                {["Listing", "Agent", "Type", "Status", "Leads", "Submitted", "Actions"].map(
+                  (h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-widest"
+                      style={{ color: "#5A5750" }}
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: "rgba(255,255,255,0.03)" }}>
               {listings.map((l) => (
-                <tr key={l.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr key={l.id} className="transition-colors hover:bg-white/[0.02]">
                   {/* Listing */}
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-10 h-10 rounded-lg overflow-hidden shrink-0"
+                        className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg"
                         style={{ background: "#2A2A2A" }}
                       >
                         {l.images[0] && (
-                          <img src={l.images[0]} alt="" className="w-full h-full object-cover" />
+                          <Image
+                            src={l.images[0]}
+                            alt={l.title}
+                            fill
+                            sizes="40px"
+                            className="object-cover"
+                          />
                         )}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p
-                          className="font-medium text-xs leading-snug max-w-[180px] truncate"
+                          className="max-w-[220px] truncate text-xs font-medium leading-snug"
                           style={{ color: "#F0EDE6" }}
                         >
                           {l.title}
                         </p>
-                        <p className="text-[11px] mt-0.5" style={{ color: "#5A5750" }}>
+                        <p className="mt-0.5 text-[11px]" style={{ color: "#5A5750" }}>
                           {l.city}, {l.county}
                         </p>
                       </div>
@@ -229,14 +279,18 @@ export function AdminListingsTable({
 
                   {/* Agent */}
                   <td className="px-4 py-3">
-                    <p className="text-xs" style={{ color: "#F0EDE6" }}>{l.agent.name}</p>
-                    <p className="text-[11px]" style={{ color: "#5A5750" }}>{l.agent.email}</p>
+                    <p className="text-xs" style={{ color: "#F0EDE6" }}>
+                      {l.agent.name}
+                    </p>
+                    <p className="text-[11px]" style={{ color: "#5A5750" }}>
+                      {l.agent.email}
+                    </p>
                   </td>
 
                   {/* Type */}
                   <td className="px-4 py-3">
                     <span
-                      className="text-[11px] px-2 py-1 rounded font-mono"
+                      className="rounded px-2 py-1 font-mono text-[11px]"
                       style={{ background: "rgba(255,255,255,0.04)", color: "#8A8680" }}
                     >
                       {l.type.replace(/_/g, " ")}
@@ -247,8 +301,8 @@ export function AdminListingsTable({
                   <td className="px-4 py-3">
                     <span
                       className={cn(
-                        "text-[11px] px-2 py-1 rounded font-medium",
-                        STATUS_STYLES[l.status] ?? "text-[#8A8680]"
+                        "rounded px-2 py-1 text-[11px] font-medium",
+                        STATUS_STYLES[l.status] ?? "text-[#8A8680]",
                       )}
                     >
                       {l.status}
@@ -271,9 +325,10 @@ export function AdminListingsTable({
                       {l.status === "PENDING" && (
                         <>
                           <button
+                            type="button"
                             onClick={() => handleApprove(l.id)}
                             disabled={pending && actionId === l.id}
-                            className="p-1.5 rounded-lg transition-colors hover:bg-green-500/10"
+                            className="cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-green-500/10"
                             title="Approve"
                           >
                             {pending && actionId === l.id ? (
@@ -283,21 +338,22 @@ export function AdminListingsTable({
                             )}
                           </button>
                           <button
+                            type="button"
                             onClick={() => setRejectId(l.id)}
-                            className="p-1.5 rounded-lg transition-colors hover:bg-red-500/10"
+                            className="cursor-pointer rounded-lg p-1.5 transition-colors hover:bg-red-500/10"
                             title="Reject"
                           >
                             <XCircle size={14} className="text-red-400" />
                           </button>
                         </>
                       )}
-                      <a
+                      <Link
                         href={`/admin/listings/${l.id}`}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-white/5"
+                        className="rounded-lg p-1.5 transition-colors hover:bg-white/5"
                         title="View detail"
                       >
                         <Eye size={14} style={{ color: "#5A5750" }} />
-                      </a>
+                      </Link>
                     </div>
                   </td>
                 </tr>
@@ -315,16 +371,18 @@ export function AdminListingsTable({
           </span>
           <div className="flex gap-2">
             <button
+              type="button"
               disabled={page <= 1}
               onClick={() => pushParams({ page: String(page - 1) })}
-              className="p-1.5 rounded-lg hover:bg-white/5 disabled:opacity-30"
+              className="cursor-pointer rounded-lg p-1.5 hover:bg-white/5 disabled:opacity-30"
             >
               <ChevronLeft size={14} />
             </button>
             <button
+              type="button"
               disabled={page >= totalPages}
               onClick={() => pushParams({ page: String(page + 1) })}
-              className="p-1.5 rounded-lg hover:bg-white/5 disabled:opacity-30"
+              className="cursor-pointer rounded-lg p-1.5 hover:bg-white/5 disabled:opacity-30"
             >
               <ChevronRight size={14} />
             </button>
@@ -339,10 +397,12 @@ export function AdminListingsTable({
           style={{ background: "rgba(0,0,0,0.7)" }}
         >
           <div
-            className="rounded-2xl w-full max-w-md p-6 space-y-4"
+            className="w-full max-w-md space-y-4 rounded-2xl p-6"
             style={{ background: "#161616", border: "1px solid rgba(255,255,255,0.08)" }}
           >
-            <h2 className="font-serif text-lg" style={{ color: "#F0EDE6" }}>Reject listing</h2>
+            <h2 className="font-serif text-lg" style={{ color: "#F0EDE6" }}>
+              Reject listing
+            </h2>
             <p className="text-xs" style={{ color: "#8A8680" }}>
               Provide a reason — the agent will see this note.
             </p>
@@ -351,7 +411,7 @@ export function AdminListingsTable({
               onChange={(e) => setRejectNote(e.target.value)}
               placeholder="e.g. Photos are too blurry. Please re-upload clearer images."
               rows={4}
-              className="w-full rounded-lg p-3 text-sm resize-none outline-none"
+              className="w-full resize-none rounded-lg p-3 text-sm outline-none"
               style={{
                 background: "#0F0F0F",
                 border: "1px solid rgba(255,255,255,0.08)",
@@ -360,16 +420,21 @@ export function AdminListingsTable({
             />
             <div className="flex gap-3 pt-1">
               <button
-                onClick={() => { setRejectId(null); setRejectNote(""); }}
-                className="flex-1 h-10 rounded-lg text-sm border"
+                type="button"
+                onClick={() => {
+                  setRejectId(null);
+                  setRejectNote("");
+                }}
+                className="h-10 flex-1 cursor-pointer rounded-lg border text-sm"
                 style={{ borderColor: "rgba(255,255,255,0.08)", color: "#8A8680" }}
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={() => handleReject(rejectId)}
                 disabled={pending}
-                className="flex-1 h-10 rounded-lg text-sm font-medium flex items-center justify-center gap-2"
+                className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium"
                 style={{ background: "rgba(239,68,68,0.15)", color: "#F87171" }}
               >
                 {pending ? <Loader2 size={14} className="animate-spin" /> : "Confirm Reject"}
@@ -381,4 +446,3 @@ export function AdminListingsTable({
     </div>
   );
 }
-

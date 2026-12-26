@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,7 +17,6 @@ import {
   Receipt,
   Settings,
   LogOut,
-  Home,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -29,7 +29,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard },
@@ -45,12 +44,63 @@ const ACCOUNT_NAV = [
   { href: "/dashboard/settings", label: "Settings", Icon: Settings },
 ];
 
+function NavItem({
+  href,
+  label,
+  Icon,
+  active,
+}: {
+  href: string;
+  label: string;
+  Icon: React.ElementType;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 no-underline transition-colors duration-150",
+        active ? "bg-gold-soft/70 text-gold-ink" : "text-ink-muted hover:bg-paper hover:text-ink",
+      )}
+    >
+      {active && (
+        <motion.span
+          layoutId="dashboard-active-pill"
+          className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-gold-ink"
+          transition={{ type: "spring", stiffness: 400, damping: 35 }}
+        />
+      )}
+      <Icon
+        size={16}
+        strokeWidth={active ? 2 : 1.6}
+        className={cn(
+          "shrink-0 transition-colors duration-150",
+          active ? "text-gold-ink" : "text-ink-muted group-hover:text-ink",
+        )}
+      />
+      <span
+        className={cn(
+          "font-sans text-[13px] transition-colors duration-150",
+          active ? "font-semibold text-ink" : "font-normal",
+        )}
+      >
+        {label}
+      </span>
+      {href === "/dashboard/listings/new" && !active && (
+        <span className="ml-auto rounded bg-gold-soft px-1.5 py-0.5 font-sans text-[10px] font-medium uppercase tracking-[0.06em] text-gold-ink">
+          New
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { data } = useSession();
   const user = data?.user;
-  const role = (user as { role?: string })?.role ?? "USER";
+  const role = (user as { role?: string } | undefined)?.role ?? "USER";
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -85,69 +135,20 @@ export default function Sidebar() {
       : pathname.startsWith(href);
   }
 
-  function NavItem({
-    href,
-    label,
-    Icon,
-  }: {
-    href: string;
-    label: string;
-    Icon: React.ElementType;
-  }) {
-    const active = isActive(href);
-    return (
-      <Link
-        href={href}
-        className={cn(
-          "group relative flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 no-underline transition-colors duration-150",
-          active ? "bg-gold-soft/70 text-gold-ink" : "text-ink-muted hover:bg-paper hover:text-ink",
-        )}
-      >
-        {active && (
-          <motion.span
-            layoutId="dashboard-active-pill"
-            className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r-full bg-gold-ink"
-            transition={{ type: "spring", stiffness: 400, damping: 35 }}
-          />
-        )}
-        <Icon
-          size={16}
-          strokeWidth={active ? 2 : 1.6}
-          className={cn(
-            "shrink-0 transition-colors duration-150",
-            active ? "text-gold-ink" : "text-ink-muted group-hover:text-ink",
-          )}
-        />
-        <span
-          className={cn(
-            "font-sans text-[13px] transition-colors duration-150",
-            active ? "font-semibold text-ink" : "font-normal",
-          )}
-        >
-          {label}
-        </span>
-        {href === "/dashboard/listings/new" && !active && (
-          <span className="ml-auto rounded bg-gold-soft px-1.5 py-0.5 font-sans text-[10px] font-medium uppercase tracking-[0.06em] text-gold-ink">
-            New
-          </span>
-        )}
-      </Link>
-    );
-  }
-
   return (
     <>
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-hidden border-r border-line bg-surface lg:flex">
         {/* Logo */}
-        <div className="flex h-[64px] shrink-0 items-center my-auto gap-2.5 border-b border-line px-4">
+        <div className="flex h-[64px] shrink-0 items-center border-b border-line pr-4">
           <Link href="/" className="flex cursor-pointer items-center gap-2.5 no-underline">
-   <Image
-  src="/wazi_darklogo.jpg"
-  alt="WaziRent logo"
-  width={100}
-  height={28}
-/>
-
+            <Image
+              src="/wazi_darklogo.jpeg"
+              alt="WaziRent logo"
+              width={100}
+              height={28}
+              priority
+              className="h-7 w-auto object-contain"
+            />
           </Link>
         </div>
 
@@ -157,16 +158,16 @@ export default function Sidebar() {
             Workspace
           </p>
           {NAV.map((item) => (
-            <NavItem key={item.href} {...item} />
+            <NavItem key={item.href} {...item} active={isActive(item.href)} />
           ))}
 
           <div className="my-4 border-t border-line" />
 
-          <p className="mb-2 mt-4 px-3  font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted/70">
+          <p className="mb-2 mt-4 px-3 font-sans text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted/70">
             Account
           </p>
           {ACCOUNT_NAV.map((item) => (
-            <NavItem key={item.href} {...item} />
+            <NavItem key={item.href} {...item} active={isActive(item.href)} />
           ))}
         </nav>
 
@@ -174,7 +175,7 @@ export default function Sidebar() {
         <div className="shrink-0 border-t border-line px-3 pb-4 pt-3">
           <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-paper">
             <Avatar className="h-8 w-8 shrink-0 ring-1 ring-gold-line">
-              <AvatarImage src={user?.image ?? ""} alt={user?.name ?? ""} />
+              <AvatarImage src={user?.image ?? undefined} alt={user?.name ?? "User avatar"} />
               <AvatarFallback className="bg-gold-soft text-[11px] font-semibold text-gold-ink">
                 {initials}
               </AvatarFallback>

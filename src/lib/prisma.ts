@@ -3,26 +3,32 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import "dotenv/config";
 import { PrismaClient } from "@/generated/prisma/client";
 
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+  pgPool?: Pool;
+};
+
 const prismaClientSingleton = () => {
-  // connectionString is required for the Pool
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  
-  // Create the adapter
+  const pool =
+    globalForPrisma.pgPool ??
+    new Pool({ connectionString: process.env.DATABASE_URL });
+
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.pgPool = pool;
+  }
+
   const adapter = new PrismaPg(pool);
 
-  // Instantiate client with adapter
-  return new PrismaClient({  
+  return new PrismaClient({
     adapter,
-    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"]
+    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 };
 
-declare global {
-  var prisma: undefined | ReturnType<typeof prismaClientSingleton>;
+const prisma = globalForPrisma.prisma ?? prismaClientSingleton();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
 }
-
-const prisma = globalThis.prisma ?? prismaClientSingleton();
-
-if (process.env.NODE_ENV !== "production") globalThis.prisma = prisma;
 
 export default prisma;

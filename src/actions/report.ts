@@ -39,9 +39,6 @@ export async function createReport(payload: ReportPayload) {
       },
     });
 
-    console.log(
-      `[Report] New report ${rec.id} on listing ${payload.listingId} by ${reporterId}`,
-    );
 
     return { ok: true };
   } catch (err) {
